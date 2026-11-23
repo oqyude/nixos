@@ -35,6 +35,20 @@ let
     # ordinary host processes can use it (`curl -x socks5h://127.0.0.1:10808`)
     # without exposing it to the LAN.
     "127.0.0.1:10808:10808/tcp"
+    # Public forward-proxy of the Xray inbound `bridge-http` (protocol http,
+    # auth=password, one account): the bridge to this host for an external
+    # device (Windows: Параметры → Сеть → Прокси → Вручную). Inside the
+    # container it listens on 10809, outside it is published as 3128.
+    # Its outbound is DIRECT (freedom), not `telegram-edge-of-truth`.
+    #
+    # ВНИМАНИЕ: порты контейнера применяются только при СОЗДАНИИ контейнера,
+    # поэтому включение этого маппинга пересоздаёт контейнер и рвёт ВСЕ
+    # соединения Xray — включая `host-egress` (Telegram) — на секунды.
+    #
+    # Файрвол на sapphira выключен намеренно (`networking.firewall.enable =
+    # false`, граница — роутер), поэтому наружу порт открывается пробросом
+    # TCP 3128 → sapphira в настройках роутера (как 443/80/8443/22000).
+    "0.0.0.0:3128:10809/tcp"
   ];
   # VDS-only: nginx stream forwards host:443 → 127.0.0.1:15380 →
   # container:443, so Xray sees its REALITY inbound on port 443.

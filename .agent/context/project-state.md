@@ -1,8 +1,40 @@
 # Project State
 # Auto-generated — updated by ANALYSE (initial) and METASTATE (on updates)
 
-**Last updated:** 2026-11-16
-**Session:** fix-3xui-reconfig-2026-11-16 (юнит `3xui-reconfig.service`)
+**Last updated:** 2026-11-23
+**Session:** bridge-http-proxy-2026-11-23 (публичный HTTP-прокси sapphira)
+
+## Session bridge-http-proxy-2026-11-23 — публичный forward-прокси на 3128
+
+По задаче владельца: внешнее устройство (Windows) должно прописать прокси
+штатными средствами (Параметры → Сеть → Прокси → Вручную). Реализовано через
+3x-ui (Xray), тип `http`, авторизация только паролем, выход прямой.
+
+- **Инбаунд в панели** (в БД панели, не в Nix): tag `bridge-http`, protocol
+  `http`, listen `0.0.0.0`, порт **10809** внутри контейнера, `sniffing`
+  выключен, TLS выключен, `auth=password`, одна учётка `bridge`. Пароль лежит
+  в БД панели и в `/tmp/opencode/bridge-proxy-cred.txt` (0600) — в git, в
+  журналы и в комментарии панели он не попадает. Инбаунд добавлен через API
+  панели (`POST /panel/api/inbounds/add`), БД руками не правилась.
+- **Маршрут — прямой**: в сгенерированном `config.json` для `bridge-http` нет
+  routing-правила, значит работает дефолт Xray — первый outbound = `direct`
+  (freedom). В access-логе xray: `app/dispatcher: default route` →
+  `proxy/freedom: connection opened to tcp:example.com:443` (без
+  `vless/outbound`, т.е. не через `telegram-edge-of-truth`). Выходной IP
+  прокси — `37.128.246.126` (адрес самого sapphira), тогда как узел
+  `telegram-edge-of-truth` даёт `109.248.161.5`.
+- **NixOS**: в `modules/containers/3x-ui.nix` в `basePorts` добавлено
+  `"0.0.0.0:3128:10809/tcp"` (комментарий — про пересоздание контейнера,
+  рвущее `host-egress`/Telegram, и про проброс на роутере).
+- **Файрвол**: на sapphira `networking.firewall.enable = false` намеренно
+  (граница — роутер, инв. 3), поэтому в NixOS открывать нечего: наружу порт
+  открывается **пробросом TCP 3128 на sapphira в настройках роутера** — это
+  осталось за владельцем (до проброса порт фильтруется снаружи: таймаут).
+- `host-egress` (10808, без пароля, Telegram) не тронут; после пересоздания
+  контейнера проверен: `curl -x socks5h://127.0.0.1:10808 https://ifconfig.me`
+  → IP.
+
+## Session fix-3xui-reconfig-2026-11-16 — юнит `3xui-reconfig.service`
 
 ## Session fix-3xui-reconfig-2026-11-16 — юнит `3xui-reconfig.service`
 
