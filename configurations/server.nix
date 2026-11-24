@@ -41,6 +41,24 @@
     (xlib.helpers.mkExfatMount {
       path = xlib.dirs.archive-drive;
       label = "archive";
+      # Том `archive` (exfat, 466 ГБ, диск sda) НЕ нужен на пути загрузки:
+      # его не держит ни один юнит, `lsof +f -- /mnt/archive` пуст, нужен
+      # «когда понадобится».
+      #
+      # ЗАМЕР 2026-11-24 (после обрыва питания): проверка ФС этого тома
+      # занимала 7 мин 15 с на КАЖДОЙ загрузке — «Starting File System Check
+      # on /dev/disk/by-label/archive… 19:06:18» → «Finished … 19:13:33», и
+      # `systemd-analyze` показывал userspace 7min 13s, из них 7min 7s —
+      # systemd-fsck@dev-disk-by\x2dlabel-archive.service.
+      #
+      # Поэтому: noauto + x-systemd.automount. Проверка ФС НЕ отключается
+      # (noCheck не добавляем!) — она выполняется при ПЕРВОМ обращении к
+      # /mnt/archive (её поднимает automount), а не на пути загрузки.
+      # `mobile` ниже намеренно остаётся как есть: он грузится как раньше.
+      options = [
+        "noauto"
+        "x-systemd.automount"
+      ];
     })
     // (xlib.helpers.mkExfatMount {
       path = xlib.dirs.mobile-drive;

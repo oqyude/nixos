@@ -121,11 +121,17 @@ let
     };
 
   # exfat mount, e.g. fileSystems = mkExfatMount { path = ...; uuid = ...; }
+  #
+  # `options` (optional) is appended to the default ones (nofail, uid=, gid=).
+  # It exists for volumes that must NOT be fsck'ed on the boot path: pass
+  # [ "noauto" "x-systemd.automount" ] and the check still happens — but on
+  # the FIRST access to the mount point (automount), not on every boot.
   mkExfatMount =
     {
       path,
       uuid ? null,
       label ? null,
+      options ? [ ],
     }:
     {
       "${path}" = {
@@ -135,7 +141,8 @@ let
           "nofail"
           "uid=${toString uid}"
           "gid=${toString gid}"
-        ];
+        ]
+        ++ options;
       };
     };
 
