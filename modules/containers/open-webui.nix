@@ -36,6 +36,7 @@
 # All of the above are wired into modules/server/nginx.nix:open.zeroq.su.
 let
   panel = "${xlib.dirs.services-nodes-folder}/${xlib.device.hostname}/open-webui";
+  fqdn = name: "${name}.${xlib.net.domains.public}";
 in
 {
   virtualisation = {
@@ -57,11 +58,11 @@ in
           PORT = "8080";
           # Required when behind a public HTTPS URL — OAuth callbacks,
           # share links and internal redirects resolve against this.
-          WEBUI_URL = "https://open.zeroq.su";
+          WEBUI_URL = "https://${fqdn "open"}";
           # Must exactly match WEBUI_URL or WebSocket connections fail
           # silently (per upstream HTTPS docs). nginx (127.0.0.1) is the
           # only allowed origin, so a single explicit URL is enough.
-          CORS_ALLOW_ORIGIN = "https://open.zeroq.su";
+          CORS_ALLOW_ORIGIN = "https://${fqdn "open"}";
           # Honour X-Forwarded-* headers from the reverse proxy.
           FORWARDED_ALLOW_IPS = "127.0.0.1";
           # Closed self-hosted: admin creates accounts manually after the

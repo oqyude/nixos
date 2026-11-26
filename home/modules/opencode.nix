@@ -428,7 +428,7 @@ in
       "--port"
       "4096"
       "--cors"
-      "https://opencode.zeroq.su"
+      "https://opencode.${xlib.net.domains.public}"
     ];
   };
 
@@ -512,8 +512,8 @@ in
       "HTTPS_PROXY=http://127.0.0.1:10808"
       "http_proxy=http://127.0.0.1:10808"
       "https_proxy=http://127.0.0.1:10808"
-      "NO_PROXY=localhost,127.0.0.1,::1,10.88.0.0/16,10.89.0.0/24,192.168.1.0/24,100.64.0.0/10,.local,.zeroq.su"
-      "no_proxy=localhost,127.0.0.1,::1,10.88.0.0/16,10.89.0.0/24,192.168.1.0/24,100.64.0.0/10,.local,.zeroq.su"
+      "NO_PROXY=localhost,127.0.0.1,::1,10.88.0.0/16,10.89.0.0/24,192.168.1.0/24,100.64.0.0/10,.local,.${xlib.net.domains.public}"
+      "no_proxy=localhost,127.0.0.1,::1,10.88.0.0/16,10.89.0.0/24,192.168.1.0/24,100.64.0.0/10,.local,.${xlib.net.domains.public}"
     ];
   };
 

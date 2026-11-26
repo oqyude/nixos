@@ -56,7 +56,7 @@ in
     '';
     cookieDomain = lib.mkOption {
       type = lib.types.str;
-      default = "zeroq.su";
+      default = xlib.net.domains.public;
       description = ''
         Domain scope for Authelia session cookies and the login-UI vhost
         (`authelia.<cookieDomain>`). All protected vhosts must be subdomains

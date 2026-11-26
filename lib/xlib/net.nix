@@ -1,4 +1,4 @@
-# Registry of the addresses and ports the fleet talks to.
+# Registry of the addresses, ports and DNS names the fleet talks to.
 #
 # Why this file exists: the same literal was written in dozens of places
 # (192.168.1.20 alone — 41 occurrences) across modules that had to agree on
@@ -20,6 +20,10 @@
 #   * A value owned completely by one module (a service's own port) stays in
 #     that module. `ports` below holds only the ports that are a contract
 #     between two or more modules.
+#   * DNS names follow the same rule: service hostnames are derived from
+#     `domains.public`/`domains.internal`, never written as literals in a
+#     rendered config. Literals may survive only in comments, `example`
+#     values and email addresses.
 #   * Modules listed under "not migrated" at the bottom keep their literals
 #     on purpose — see the note there before touching them.
 {
@@ -81,6 +85,34 @@
   dns = {
     cloudflare = "1.1.1.1";
     google = "8.8.8.8";
+  };
+
+  # DNS names. Same rule as addresses: one name — one definition.
+  #
+  # Why: the fleet may move to another registrable domain while keeping the
+  # service subdomains (`git`, `nextcloud`, `authelia`, ...). Everything that
+  # renders a hostname derives it from here:
+  #
+  #   let fqdn = name: "${name}.${xlib.net.domains.public}"; in fqdn "git"
+  #
+  # Literals are allowed only in comments, `example` values, email addresses
+  # and runtime state that lives outside Nix (the 3x-ui panel database —
+  # reconciled by `3xui-domain-sync.service`, see modules/containers/3x-ui.nix).
+  domains = rec {
+    # Apex under which the service vhosts live.
+    public = "zeroq.su";
+
+    # Delegated wildcard for machines that publish an opencode server:
+    # DNS `*.opencodes.<public> CNAME home.<public>`.
+    opencodes = "opencodes.${public}";
+
+    # RFC 8375 LAN-only zone. A public-domain migration does not touch it.
+    internal = "home.arpa";
+
+    # Samba AD DNS zone. NOTE: the Kerberos realm is derived from this name,
+    # so a rename is an identity migration (new keytabs, client rejoin), not
+    # a string replacement — see modules/server/samba-ad.nix.
+    ad = "ad.${public}";
   };
 
   # Networks, in CIDR form.

@@ -2,6 +2,7 @@
   config,
   inputs,
   pkgs,
+  xlib,
   ...
 }:
 # VDS nginx differs from server's in one key way: port 443 is owned
@@ -24,6 +25,9 @@
 # the TLS stream as-is, so Xray sees a real port-443 connection even
 # though podman DNATs it via host:15380.
 let
+  # Public name of the VDS host: the 3x-ui panel vhost and its SNI branch.
+  fqdn = name: "${name}.${xlib.net.domains.public}";
+
   # Goes inside the auto-generated `stream {}` block (services.nginx.streamConfig).
   # pubray1.zeroq.su → 3x-ui panel; everything else (including any SNI
   # a REALITY client uses, e.g. media.mediavitrina.ru) → Xray.
@@ -32,7 +36,7 @@ let
 
     map $ssl_preread_server_name $sni_backend {
       default            xray;
-      pubray1.zeroq.su   panel;
+      ${fqdn "pubray1"}   panel;
     }
 
     upstream panel {
@@ -62,7 +66,7 @@ in
     # ACME only — 443 is owned by the stream block, not by http { server {} }.
     # Don't add forceSSL: it would generate an HTTPS server block that
     # conflicts with the stream listener.
-    virtualHosts."pubray1.zeroq.su".enableACME = true;
+    virtualHosts."${fqdn "pubray1"}".enableACME = true;
     # Lands inside the auto-generated `stream {}` block.
     streamConfig = streamConfig;
   };

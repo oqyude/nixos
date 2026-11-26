@@ -12,13 +12,15 @@ let
     config.allowUnfree = true;
     config.allowUnfreePredicate = true;
   };
+  fqdn = name: "${name}.${xlib.net.domains.public}";
+  lan = name: "${name}.${xlib.net.domains.internal}";
 in
 {
   services = {
     nextcloud-whiteboard-server = {
       enable = true;
       settings = {
-        NEXTCLOUD_URL = "https://nextcloud.zeroq.su";
+        NEXTCLOUD_URL = "https://${fqdn "nextcloud"}";
       };
       secrets = [ config.sops.secrets.nextcloud-whiteboard-jwt.path ];
     };
@@ -27,7 +29,7 @@ in
       hostName = "talk.private";
       backends.nextcloud = {
         urls = [
-          "https://nextcloud.zeroq.su"
+          "https://${fqdn "nextcloud"}"
           # "https://nextcloud.home.arpa"
         ];
         secretFile = config.sops.secrets.nextcloud-talk-secret.path;
@@ -47,8 +49,8 @@ in
           secretFile = config.sops.secrets.turn-secret.path;
           apikeyFile = config.sops.secrets.turn-api-key.path;
           servers = [
-            "turn:turn.zeroq.su:3478?transport=udp"
-            "turn:turn.zeroq.su:3478?transport=tcp"
+            "turn:${fqdn "turn"}:3478?transport=udp"
+            "turn:${fqdn "turn"}:3478?transport=tcp"
             # "turns:turn.zeroq.su:5349?transport=tcp"
           ];
         };
@@ -82,11 +84,11 @@ in
           xlib.net.hosts.sapphira.lan
           xlib.net.hosts.router.public
           "localhost"
-          "nextcloud.home.arpa"
+          (lan "nextcloud")
           "nextcloud.private"
-          "nextcloud.zeroq.su"
-          "office.home.arpa"
-          "office.zeroq.su"
+          (fqdn "nextcloud")
+          (lan "office")
+          (fqdn "office")
         ];
         trusted_proxies = [
           xlib.net.hosts.otreca.tailscale
@@ -101,7 +103,7 @@ in
       notify_push = {
         enable = true;
         bendDomainToLocalhost = true;
-        nextcloudUrl = "https://nextcloud.zeroq.su";
+        nextcloudUrl = "https://${fqdn "nextcloud"}";
       };
       # phpPackage = pkgs.php85;
       extraApps = {

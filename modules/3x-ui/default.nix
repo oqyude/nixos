@@ -22,6 +22,25 @@ let
     row = con.execute("select value from settings where key = ?", (sys.argv[2],)).fetchone()
     sys.stdout.write((row[0] if row and row[0] else "") + "\n")
   '';
+  # Записывает значение одной настройки в таблицу `settings` (открывает БД
+  # на запись). Используется только `domainSync`, который запускается ДО
+  # контейнера панели — конкурентного доступа к SQLite в этот момент нет.
+  writeSettingPy = ''
+    import sqlite3, sys
+    con = sqlite3.connect(sys.argv[1], timeout=10)
+    con.execute("PRAGMA busy_timeout = 10000")
+    cur = con.execute(
+        "update settings set value = ? where key = ?",
+        (sys.argv[3], sys.argv[2]),
+    )
+    if cur.rowcount == 0:
+        con.execute(
+            "insert into settings(key, value) values(?, ?)",
+            (sys.argv[2], sys.argv[3]),
+        )
+    con.commit()
+    con.close()
+  '';
 in
 {
   options.modules."3x-ui" = {
@@ -184,6 +203,61 @@ in
         '';
       };
       defaultText = lib.literalExpression "writeShellApplication { name = \"reconfig-runner\"; }";
+    };
+
+    domainSync = lib.mkOption {
+      type = lib.types.package;
+      description = ''
+        Скрипт `3xui-domain-sync`: приводит `webDomain` в таблице `settings`
+        БД панели 3x-ui к домену, объявленному в Nix. Панель читает
+        `webDomain` при старте и отвечает только на него (403 на чужой Host —
+        R1.20/инвариант 19), поэтому юнит `3xui-domain-sync` запускается
+        ДО контейнера (`before` + `wantedBy = podman-3xui_app.service`, см.
+        modules/containers/3x-ui.nix). Идемпотентен: при совпадении ничего
+        не пишет. Если БД ещё нет (первый запуск) — выходит без ошибки.
+      '';
+      default = pkgs.writeShellApplication {
+        name = "3xui-domain-sync";
+        runtimeInputs = [ pkgs.python3 ];
+        text = ''
+          #!/usr/bin/env bash
+          # Сверка persisted-домена панели 3x-ui с Nix.
+          #
+          # Зачем: `webDomain` живёт в БД панели, а не в Nix (инвариант 19).
+          # При миграции на другой домен `nixos-rebuild` обновляет nginx и
+          # сертификаты, но панель продолжает отвечать на старое имя и
+          # отдаёт 403 на новый Host. Этот юнит выполняется до старта
+          # контейнера и правит БД, пока панель ещё не запущена.
+          #
+          # Миграция: nixos-rebuild switch → systemctl restart podman-3xui_app.
+          # (Юнит не перезапускает контейнер сам: иначе получился бы цикл
+          # зависимостей.)
+          set -euo pipefail
+
+          : "''${PANEL_DB:?PANEL_DB is required (host path to x-ui.db)}"
+          : "''${PANEL_DOMAIN:?PANEL_DOMAIN is required (webDomain declared in Nix)}"
+
+          log() { printf '[domain-sync] %s\n' "$*" >&2; }
+
+          if [ ! -f "$PANEL_DB" ]; then
+              log "database not found at '$PANEL_DB' — nothing to reconcile (first boot?)"
+              exit 0
+          fi
+
+          DB_URI="file:''${PANEL_DB}?mode=ro"
+          CURRENT="$(python3 -c '${readSettingPy}' "$DB_URI" webDomain)"
+
+          if [ "$CURRENT" = "$PANEL_DOMAIN" ]; then
+              log "webDomain is already '$PANEL_DOMAIN' — no change"
+              exit 0
+          fi
+
+          log "webDomain '$CURRENT' -> '$PANEL_DOMAIN'"
+          python3 -c '${writeSettingPy}' "$PANEL_DB" webDomain "$PANEL_DOMAIN"
+          log "database updated; the panel reads webDomain when the container starts"
+        '';
+      };
+      defaultText = lib.literalExpression "writeShellApplication { name = \"3xui-domain-sync\"; }";
     };
   };
 }

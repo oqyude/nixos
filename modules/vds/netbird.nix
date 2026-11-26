@@ -1,23 +1,24 @@
 {
   config,
   pkgs,
+  xlib,
   ...
 }:
 {
   services.netbird.server = {
     enable = false;
     enableNginx = true;
-    domain = "netbird.zeroq.su";
+    domain = "netbird.${xlib.net.domains.public}";
     dashboard = {
       enable = false;
-      domain = "netbird.zeroq.su";
+      domain = "netbird.${xlib.net.domains.public}";
       settings = {
         #AUTH_AUTHORITY = "nbp_ufe0v5mbb5H1lQWL8eJfuzJ5ItPmlM46Mik0";
       };
     };
     management = {
       enable = false;
-      domain = "netbird.zeroq.su";
+      domain = "netbird.${xlib.net.domains.public}";
     };
   };
 

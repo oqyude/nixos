@@ -41,12 +41,12 @@
 | T46 | `options.pxe-infra` (351 стр.) живёт в `modules/options.nix` вместо `modules/pxe-infra/` | реструктуризация | — | **done** — `1adf6dd` |
 | T47 | `home/termux.nix` вставляет тело `home/minimal.nix` вместо импорта (78/146 строк) | реструктуризация | — | blocked — нужна проверка merge-семантики HM |
 | T48 | Скрипты верификации T3/T4 существуют только в `.temp/`; `.gitignore:4` без якорей | мусор | — | **done** — `2ed525b` |
-| T49 | `home/primary.nix:35-69` и `home/secondary.nix:32-66` — идентичный хвост (0 отличий) | реструктуризация | — | blocked — нужна проверка merge-семантики HM |
-| T50 | Реестр хостов и адресов отсутствует: 42+5+2 хардкода IP | реструктуризация | T46 | **pending** — реестр `lib/xlib/net.nix` создан 2026-11-15; остались PXE-сеть и `home/modules/opencode.nix` |
+| T49 | `home/primary.nix:35-69` и `home/secondary.nix:32-66` — идентичный хвост (0 отличий) | реструктуризация | — | **done** — 2026-11-26: дубль исчез после T60 (`diff` общего хвоста не находит) |
+| T50 | Реестр хостов и адресов отсутствует: 42+5+2 хардкода IP | реструктуризация | T46 | **done** — 2026-11-26: `lib/xlib/net.nix` (`0ab4557`), 84 обращения; в исполняемых выражениях литералов не осталось |
 | T51 | `modules/server/nginx.nix` (515 стр.): данные, дубли и магические порты | реструктуризация | T41 | blocked — нужен снимок `nginx -T` |
 | T52 | T4: guard монтирования мёртв на 13 юнитах / 12 сервисах | хрупкость | T39 | **done** — 2026-10-25 |
 | T53 | Осиротевшие sops-файлы и судьба `archive/` | мусор | — | blocked — секреты + решение владельца |
-| T54 | Мёртвый flake-инпут `proxy-suite` (+ `nix-minecraft` только для архива) | мусор | T41 | blocked — нужен `nix flake lock` |
+| T54 | Мёртвый flake-инпут `proxy-suite` (+ `nix-minecraft` только для архива) | мусор | T41 | **done** — 2026-11-26: `proxy-suite` удалён 2026-11-15; `nix-minecraft` оставлен осознанно |
 | T55 | Секреты в 5 корнях (18 файлов) вместо одного | реструктуризация | — | blocked — секреты |
 | T56 | `home/modules/opencode.nix` (475 стр., 7 концернов) — монолит | реструктуризация | — | blocked — общий `let`-блок, нужен `nix` |
 | T57 | Метаданные `.agent` не соответствуют своим же JSON-схемам; T38+ не внесены в JSON | дрейф | — | **done** — 2026-10-25 |
@@ -55,8 +55,10 @@
 | T60 | OpenCode на rydiwo — desktop-адаптация + vhost `rydiwo.opencodes.zeroq.su` | функциональность | — | **in_progress** — ADR-0009, рабочая конфигурация |
 | T61 | `vetymae.webmux.zeroq.su` — публикация webmux через sapphira | функциональность | — | **in_progress** — ADR-0010, vhost поднят |
 | T62 | Гигиена репозитория: статические проверки, реестр адресов, форматтер, README | реструктуризация | T50 | **done** — 2026-11-15, ветка `agent` |
+| T63 | Домены в реестре флота + синхронизация `webDomain` панели 3x-ui | реструктуризация | T50 | **done** — 2026-11-26, ADR-0012 |
+| T64 | `epral`: `nginx-mainline` импортировался в nix-on-droid; документированный вывод неверен | fix | T63 | **pending** — код исправлен; проверить сборку на устройстве |
 
-**Всего в серии:** 25 задач · **done 14** · pending/blocked 9 (T47, T49–T51, T53–T56, T58) · в работе 2 (T60, T61)
+**Всего в серии:** 27 задач · **done 18** · pending/blocked 7 (T47, T51, T53, T55, T56, T58, T64) · в работе 2 (T60, T61)
 
 > T59 — **не из аудита 2026-10-23**, а прямая задача владельца 2026-10-27:
 > «добавь на текущий хост (sapphira) powershell в системное окружение, после
@@ -405,6 +407,13 @@ mount-guard и nftables (`t4-live-test{,v2,v3}.sh`, `t4-final-v{5,6,7,8}.sh`,
 - [ ] Общий хвост вынесен в один модуль
 - [ ] Набор опций `home/primary.nix` и `home/secondary.nix` до и после совпадает (статический тест)
 
+**Закрыто 2026-11-26.** Дубль перестал существовать: после T60
+(`home/modules/opencode-desktop.nix`) и herdr-модулей `home/primary.nix` и
+`home/secondary.nix` расходятся symlink-путями (`easyeffects`, `Music`),
+импортами (`herdr.nix`, `herdr-runtime.nix`, `opencode-desktop.nix`) и хвостом.
+Проверено `diff home/primary.nix home/secondary.nix`. Acceptance «вынести общий
+хвост» неприменим — выносить нечего.
+
 ---
 
 ### T50: Реестр хостов и адресов отсутствует
@@ -419,6 +428,15 @@ mount-guard и nftables (`t4-live-test{,v2,v3}.sh`, `t4-final-v{5,6,7,8}.sh`,
 **Риск:** средний-высокий
 **Польза:** высокая
 **Можно сразу:** **blocked** — требует `nix flake check` и регресса на хостах (`nix` отсутствует на машине агента)
+
+**Закрыто 2026-11-26.** Реестр `lib/xlib/net.nix` создан 2026-11-15 (`0ab4557`)
+и используется: 84 обращения `xlib.net` во всех модулях. Литералов адресов
+флота в исполняемых выражениях не осталось — они сохранились только в
+комментариях (например, `modules/server/nginx.nix:79`,
+`home/modules/opencode-desktop.nix:24`) и в `example` одной опции
+`modules/server/samba-ad.nix`. Осознанные исключения перечислены в
+`description` задачи в `manifest.json`: loopback/wildcard, PXE-сеть
+(`modules/pxe-infra/options.nix`), рабочая конфигурация агента (ADR-0009).
 
 ---
 
@@ -484,6 +502,12 @@ systemd пропустил бы `podman-3xui_app` → панель pubray1.zeroq
 **Польза:** низкая-средняя
 **Можно сразу:** **blocked** — `nix flake lock` недоступен (нет `nix` на машине агента)
 
+**Закрыто 2026-11-26.** `proxy-suite` удалён 2026-11-15. `nix-minecraft`
+решено оставить: единственный потребитель — `archive/server-modules/minecraft.nix:17-18`,
+а архив намеренно не импортируется ни одним хостом; удаление инпута потребовало
+бы `nix flake lock` ради нулевой выгоды. Решение записано комментарием в
+`flake.nix:92-104`.
+
 ---
 
 ### T55: Секреты в 5 корнях
@@ -530,6 +554,50 @@ systemd пропустил бы `podman-3xui_app` → панель pubray1.zeroq
 
 ---
 
+### T63: Домены в реестре флота + синхронизация `webDomain` панели 3x-ui
+
+**Type:** реструктуризация
+**Где:** `lib/xlib/net.nix` (реестр), `modules/server/{nginx,coredns,default,authelia,nextcloud,engipy-frontend,gitea,gitea-runner,onlyoffice}.nix`, `modules/vds/{default,nginx,netbird}.nix`, `modules/containers/{3x-ui,open-webui}.nix`, `modules/3x-ui/default.nix`, `modules/essentials/settings.nix`, `home/modules/opencode*.nix`
+
+**Суть:** владелец допускает миграцию на другой регистрируемый домен с
+сохранением субдоменов. Добавлены `xlib.net.domains` (`public`, `opencodes`,
+`internal`, `ad`), все живые хостнеймы выводятся из них. Домен панели 3x-ui
+живёт в БД (`settings.webDomain`), поэтому добавлен
+`3xui-domain-sync.service`: `before`+`wantedBy=podman-3xui_app.service`,
+идемпотентно правит БД до старта контейнера.
+
+**Риск:** средний (nginx/CoreDNS/ACME)
+**Польза:** высокая (одна строка вместо 207 вхождений)
+**Проверка:** значения не менялись → `config-fingerprint.sh` до/после
+(чистый diff, кроме ожидаемого нового юнита); `nix-instantiate --parse` и
+eval всех конфигураций; `bash .ci/checks.sh --no-build`.
+
+**Осталось вне репозитория:** DNS-провайдер, выдача ACME, AD-realm,
+клиенты на других машинах — чеклист в ADR-0012.
+
+---
+
+### T64: `epral` — `nginx-mainline` в nix-on-droid
+
+**Type:** fix
+**Найдено:** при проверке T63 (2026-11-26)
+
+`strictModule` (`modules/default.nix`) импортировал `./nginx-mainline.nix`.
+`strict` использует только `configurations/mobile.nix` → nix-on-droid, где нет
+ни `services.nginx`, ни аргумента `inputs`; поэтому `nixOnDroidConfigurations.epral`
+не вычислялся с коммита `5712abb` (nginx 1.31.9). Импорт убран; комментарий в
+`nginx-mainline.nix` исправлен.
+
+Заодно исправлена документированная проверка в `AGENTS.md`: у nix-on-droid нет
+`config.system.build.toplevel`; правильный вывод — `config.build.activationPackage`,
+и нужен `--impure` (`builtins.storePath` в activation-script).
+
+**Осталось:** прогнать `nix build --impure .#nixOnDroidConfigurations.epral.config.build.activationPackage`
+на самом устройстве. На sapphira (x86_64) нет aarch64-пути `proot-termux-static`
+в store — сборка падает на отсутствующем пути, не на конфиге.
+
+---
+
 ## Связи и порядок
 
 ```
@@ -539,6 +607,8 @@ T45 (nix-serve) ──► T53 (осиротевший wsl-секрет)
 T46 (options.pxe-infra) ──► T50
 T52 (T4) ──► T37 (перенос БД opencode)  ← T37 в manifest.json, не в этой серии
 ```
+
+T50 и T54 закрыты 2026-11-26 — цепочки выше остаются историей аудита.
 
 **Правило:** каждый пункт — один коммит, откатывается через `git revert`.
 Пункты «нужна страховка» выполняются только после того, как их статический

@@ -9,9 +9,10 @@
 # (`nixpkgs-master` в flake) уже 1.31.9 — берём пакет оттуда, пока фикс не
 # доедет до unstable.
 #
-# Модуль общий: его импортируют и `defaultModule`, и `strictModule`, поэтому
-# правило действует на всех NixOS-хостах (sapphira, rydiwo, vds), а не только
-# на том, где nginx терминирует публичный TLS.
+# Модуль импортирует `defaultModule` (NixOS-хосты: sapphira, rydiwo, vds).
+# В `strictModule` его НЕТ: strict используется nix-on-droid (`configurations/
+# mobile.nix`), где нет ни `services.nginx`, ни аргумента `inputs` — импорт
+# ронял `nixOnDroidConfigurations.epral` (найдено 2026-11-26).
 { pkgs, inputs, ... }:
 {
   services.nginx.package =

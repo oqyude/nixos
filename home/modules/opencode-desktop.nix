@@ -78,7 +78,8 @@ let
   # DNS: *.opencodes.zeroq.su — wildcard CNAME на home.zeroq.su
   # (37.128.246.126 = публичный IP sapphira), поэтому отдельной записи в
   # zone не нужно (проверено: rydiwo.opencodes.zeroq.su → 37.128.246.126).
-  domain = "rydiwo.opencodes.zeroq.su";
+  opencodes = name: "${name}.${xlib.net.domains.opencodes}";
+  domain = opencodes "rydiwo";
 
   # browser-control MCP: npm-пакет с MCP-сервером (dist/mcp.js), CLI
   # (dist/cli.js) и распакованным расширением для Chromium (extension/).

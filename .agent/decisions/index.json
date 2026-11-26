@@ -1,6 +1,6 @@
 {
   "version": "3.0.0",
-  "updated_at": "2026-11-15T06:40",
+  "updated_at": "2026-11-26",
   "decisions": [
     {
       "id": "0001",
@@ -226,6 +226,26 @@
       "task": "T62",
       "resolution": "Измерено: на закреплённом nixpkgs (f4a03c0) `nix flake check` падает с \"'outPath' is not a valid system type\" на ЛЮБОМ derivation-выводе флейка — включая `formatter = pkgs.hello`; `legacyPackages` и `import nixpkgs {}` одинаковы, ветка/pinned rev/lock не влияют, воспроизводится на минимальном флейке с одним инпутом nixpkgs, при этом `nix build .#formatter` работает. Добавить свои output'ы `formatter`/`checks` значит сломать CI-инвариант #2 (`nix flake check`) у владельца. Решение: output'ов нет — форматтер живёт в devshell `nix develop .#fmt` (treefmt+nixfmt+shfmt, конфиг treefmt.toml), проверки — в `.ci/checks.sh` как standalone python-скрипты (их гоняют CI и pre-commit). Побочно: `checks` из deploy/default.nix уже занимает это имя, и `//` в flake.nix отдал бы приоритет более позднему операнду — мои проверки молча вытеснялись бы. Вернуться к output'ам можно после обновления nixpkgs.",
       "moot_unless": "nixpkgs переедет на ревизию, где `nix flake check` умеет проверять derivation-выводы (проверяется тривиально: `formatter = pkgs.hello` на минимальном флейке)."
+    },
+    {
+      "id": "0012",
+      "title": "Домены — в реестре флота; домен панели 3x-ui синхронизируется юнитом",
+      "status": "accepted",
+      "date": "2026-11-26",
+      "file": ".agent/decisions/0012-domain-registry.md",
+      "tags": [
+        "domains",
+        "dns",
+        "nginx",
+        "coredns",
+        "3x-ui",
+        "migration",
+        "registry",
+        "T63"
+      ],
+      "task": "T63",
+      "resolution": "Домены вынесены в `lib/xlib/net.nix` (`domains.public/opencodes/internal/ad`), все живые хостнеймы выводятся из реестра; литералы остались только в комментариях, `example`, email и trusted-key. `webDomain` панели 3x-ui живёт в БД (инвариант 19), поэтому добавлен `3xui-domain-sync.service` (скрипт — опция `modules.\"3x-ui\".domainSync`): `before`+`wantedBy=podman-3xui_app.service`, идемпотентно правит `settings.webDomain` до старта контейнера, контейнер сам не перезапускает. Миграция: `nixos-rebuild switch` → `systemctl restart podman-3xui_app`; DNS/ACME и AD-realm — вне репозитория (чеклист в ADR).",
+      "moot_unless": "Домен не будет меняться, либо миграция пойдёт через пересоздание хостов, а не переименование домена."
     }
   ],
   "proposals": [

@@ -67,13 +67,13 @@
   # there are other vhosts on the same port). Cert is still mounted in
   # case 3x-ui is later reconfigured to terminate TLS itself (e.g. for
   # direct node-API access); nginx doesn't have to use it.
-  host."3x-ui".certDomain = "x.zeroq.su";
+  host."3x-ui".certDomain = "x.${xlib.net.domains.public}";
   # Authelia SSO — currently protects vtimeline.zeroq.su (replaces the
   # previous nginx auth_basic htpasswd). Cookie domain is .zeroq.su so a
   # single Authelia session covers every protected vhost under the zone.
   host.authelia = {
     enable = true;
-    cookieDomain = "zeroq.su";
+    cookieDomain = xlib.net.domains.public;
   };
 
   # ──────────────────────────────────────────────────────────────────────
@@ -141,7 +141,7 @@
       Type = "oneshot";
       ExecStart = lib.getExe config.modules."3x-ui".reconfigRunner;
       Environment = [
-        "PANEL_URL=https://x.zeroq.su"
+        "PANEL_URL=https://x.${xlib.net.domains.public}"
       ];
     };
   };

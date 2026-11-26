@@ -29,6 +29,7 @@
 #   • Authelia wildcard уже покрывает — менять ничего не надо
 let
   cfg = config.host.engipy-frontend;
+  fqdn = name: "${name}.${xlib.net.domains.public}";
 in
 {
   options.host.engipy-frontend = {
@@ -39,7 +40,7 @@ in
 
     domain = lib.mkOption {
       type = lib.types.str;
-      default = "engipy.zeroq.su";
+      default = fqdn "engipy";
       description = "Домен для vhost.";
     };
 
@@ -93,7 +94,7 @@ in
           extraConfig = ''
             auth_request /authelia;
             auth_request_set $authelia_user $upstream_http_remote_user;
-            error_page 401 =302 https://authelia.zeroq.su/?rd=$scheme://$host$request_uri;
+            error_page 401 =302 https://${fqdn "authelia"}/?rd=$scheme://$host$request_uri;
             client_max_body_size 50m;
             proxy_read_timeout 120s;
             proxy_send_timeout 120s;
@@ -109,7 +110,7 @@ in
           extraConfig = ''
             auth_request /authelia;
             auth_request_set $authelia_user $upstream_http_remote_user;
-            error_page 401 =302 https://authelia.zeroq.su/?rd=$scheme://$host$request_uri;
+            error_page 401 =302 https://${fqdn "authelia"}/?rd=$scheme://$host$request_uri;
           '';
         };
         # Forward-auth endpoint для /authelia sub-request.

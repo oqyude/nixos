@@ -13,6 +13,7 @@ let
   # escaped form is spelled out literally: a literal backslash before x2d.
   # The `assertions` entry below fails the build if this ever drifts.
   unitKey = "gitea-runner-ci\\x2dsapphira";
+  fqdn = name: "${name}.${xlib.net.domains.public}";
 in
 {
   # ----- Static user for the runner ----------------------------------------
@@ -51,7 +52,7 @@ in
   services.gitea-actions-runner.instances."${name}" = {
     enable = true;
     name = name;
-    url = "https://git.zeroq.su/"; # matches modules/server/gitea.nix ROOT_URL
+    url = "https://${fqdn "git"}/"; # matches modules/server/gitea.nix ROOT_URL
     tokenFile = config.sops.secrets.gitea-runner-registration.path;
     labels = [ "native:host" ]; # only host-executor; no docker required
 

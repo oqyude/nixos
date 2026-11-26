@@ -48,7 +48,6 @@ let
         # ./essentials
         # ./users.nix
         ./options.nix
-        ./nginx-mainline.nix
         (./. + "/${xlib.device.type}")
         # sops-nix.nixosModules.sops
       ];

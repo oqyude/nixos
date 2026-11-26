@@ -17,7 +17,7 @@
   services.onlyoffice = {
     enable = true;
     # package = previous.onlyoffice-documentserver;
-    hostname = "office.zeroq.su";
+    hostname = "office.${xlib.net.domains.public}";
     port = 8090;
     allowLocalConnections = true;
     wopi = true;

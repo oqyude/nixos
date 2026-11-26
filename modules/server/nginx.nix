@@ -14,6 +14,11 @@ let
   # server, from the fleet registry (lib/xlib/net.nix).
   server = xlib.net.hosts.sapphira.lan;
 
+  # DNS names come from the fleet registry (lib/xlib/net.nix): a move to
+  # another registrable domain changes `domains.public` there, not this file.
+  fqdn = name: "${name}.${xlib.net.domains.public}";
+  opencodes = name: "${name}.${xlib.net.domains.opencodes}";
+
   mkProxy =
     {
       domain,
@@ -39,7 +44,7 @@ let
 
   sites = [
     {
-      domain = "immich.zeroq.su";
+      domain = fqdn "immich";
       port = 2283;
       addSSL = true;
       extraConfig = bigUploads;
@@ -60,19 +65,19 @@ let
     #   port = 19999;
     # }
     {
-      domain = "git.zeroq.su";
+      domain = fqdn "git";
       port = 3000;
     }
     {
-      domain = "homebox.zeroq.su";
+      domain = fqdn "homebox";
       port = 7745;
     }
     {
-      domain = "flux.zeroq.su";
+      domain = fqdn "flux";
       port = 6061;
     }
     {
-      domain = "tape-rotation.zeroq.su";
+      domain = fqdn "tape-rotation";
       port = 5174;
     }
     # NOTE: open.zeroq.su is intentionally NOT in this `sites` list —
@@ -82,22 +87,22 @@ let
     # to `virtualHosts` below, alongside x.zeroq.su (3x-ui panel,
     # same loopback-only pattern).
     {
-      domain = "navidrome.zeroq.su";
+      domain = fqdn "navidrome";
       port = 4533;
       addSSL = true;
     }
     {
-      domain = "calibre.zeroq.su";
+      domain = fqdn "calibre";
       port = 8083;
       extraConfig = bigUploads;
     }
     {
-      domain = "nix-cache.zeroq.su";
+      domain = fqdn "nix-cache";
       port = 5000;
       extraConfig = bigUploads;
     }
     {
-      domain = "pdf.zeroq.su";
+      domain = fqdn "pdf";
       port = 8446;
       extraConfig = bigUploads;
     }
@@ -131,7 +136,7 @@ in
           }
         ];
       };
-      "office.zeroq.su" = {
+      "${fqdn "office"}" = {
         forceSSL = true;
         enableACME = true;
       };
@@ -146,7 +151,7 @@ in
       # client_max_body_size 6m matches the server.js body limit
       # (5 MB hard cap). nginx's default 1m would 413 any upload near
       # the cap before the request reached the node process.
-      "vtimeline.zeroq.su" = {
+      "${fqdn "vtimeline"}" = {
         forceSSL = true;
         enableACME = true;
         locations = {
@@ -172,7 +177,7 @@ in
               # login. Pass the full origin (scheme + host + path) so
               # Authelia constructs an absolute redirect back to the
               # original vhost.
-              error_page 401 =302 https://authelia.zeroq.su/?rd=$scheme://$host$request_uri;
+              error_page 401 =302 https://${fqdn "authelia"}/?rd=$scheme://$host$request_uri;
               client_max_body_size 6m;
             '';
           };
@@ -218,7 +223,7 @@ in
       # vtimeline.zeroq.su above — the wildcard rule `*.zeroq.su` in
       # modules/server/authelia.nix already covers this subdomain under
       # `one_factor`, so no policy change is needed.
-      "tty.zeroq.su" = {
+      "${fqdn "tty"}" = {
         forceSSL = true;
         enableACME = true;
         locations = {
@@ -235,7 +240,7 @@ in
               # `$scheme://$host$request_uri` so the post-login `rd`
               # lands the user back on tty.zeroq.su, not on
               # authelia.zeroq.su/<path>.
-              error_page 401 =302 https://authelia.zeroq.su/?rd=$scheme://$host$request_uri;
+              error_page 401 =302 https://${fqdn "authelia"}/?rd=$scheme://$host$request_uri;
             '';
           };
           "= /authelia" = {
@@ -291,7 +296,7 @@ in
       #
       # proxyWebsockets обязателен: терминал стримится по WS
       # (/ws/session/<name>), без апгрейда вкладка не получит ни байта.
-      "vetymae.webmux.zeroq.su" = {
+      "${fqdn "vetymae.webmux"}" = {
         forceSSL = true;
         enableACME = true;
         locations = {
@@ -306,7 +311,7 @@ in
               # запросе отдаёт 302 + Location → nginx показал бы 500 «auth
               # request unexpected status». Редирект ведёт на логин с
               # абсолютным rd, чтобы после входа вернуться именно сюда.
-              error_page 401 =302 https://authelia.zeroq.su/?rd=$scheme://$host$request_uri;
+              error_page 401 =302 https://${fqdn "authelia"}/?rd=$scheme://$host$request_uri;
               # Долгоживущие WS-соединения терминала: дефолтные 60 с
               # read/send-timeout рвут простаивающую вкладку.
               proxy_read_timeout 3600s;
@@ -379,7 +384,7 @@ in
       # patch that reads X-Forwarded-Host (fork + plugin link) — the
       # same-origin check assumes direct loopback or Tailscale serve,
       # both of which give request.url a host that matches the browser.
-      "herdr.zeroq.su" = {
+      "${fqdn "herdr"}" = {
         forceSSL = true;
         enableACME = true;
         locations = {
@@ -433,7 +438,7 @@ in
       # Authelia has a stable absolute URL to redirect users to. Authelia
       # generates internal links against $session.cookies[0].authelia_url,
       # which is set to https://${autheliaFqdn}/ in modules/server/authelia.nix.
-      "authelia.zeroq.su" = {
+      "${fqdn "authelia"}" = {
         forceSSL = true;
         enableACME = true;
         locations."/" = {
@@ -464,7 +469,7 @@ in
         ];
         extraConfig = bigUploads;
       };
-      "x.zeroq.su" = {
+      "${fqdn "x"}" = {
         forceSSL = true;
         enableACME = true;
         locations = {
@@ -508,7 +513,7 @@ in
       #     proxy_read_timeout 300s;
       #   '';
       # };
-      "zeroq.su" = {
+      "${xlib.net.domains.public}" = {
         forceSSL = true;
         enableACME = true;
         root = pkgs.writeTextDir "index.html" ''
@@ -537,7 +542,7 @@ in
       # и по 22, и по 4096). Рестарт службы Tailscale не помогает, нужен
       # интерактивный `tailscale up` на самом хосте. Вернуться на tailnet
       # стоит только после этого.
-      "vetymae.opencodes.zeroq.su" = {
+      "${opencodes "vetymae"}" = {
         forceSSL = true;
         enableACME = true;
         locations."/" = {
@@ -545,7 +550,7 @@ in
           proxyWebsockets = true;
         };
       };
-      "lamet.opencodes.zeroq.su" = {
+      "${opencodes "lamet"}" = {
         forceSSL = true;
         enableACME = true;
         locations."/" = {
@@ -572,7 +577,7 @@ in
       # этой же машины. CORS применяется только к cross-origin запросам;
       # веб-UI, отданный через этот же nginx-vhost, идёт same-origin,
       # поэтому расхождение имён на работу не влияет.
-      "etherea.opencodes.zeroq.su" = {
+      "${opencodes "etherea"}" = {
         forceSSL = true;
         enableACME = true;
         locations."/" = {
@@ -587,7 +592,7 @@ in
       # что хост недоступен. Vhost поднимается вместе с etherea, и
       # отдаёт 502, пока dejavu не поднимут и не запустят на нём
       # opencode на 4096. Это ожидаемо, а не поломка конфига.
-      "dejavu.opencodes.zeroq.su" = {
+      "${opencodes "dejavu"}" = {
         forceSSL = true;
         enableACME = true;
         locations."/" = {
@@ -608,7 +613,7 @@ in
       #
       # DNS: *.opencodes.zeroq.su — wildcard CNAME на home.zeroq.su
       # (37.128.246.126), отдельная запись в zone не нужна.
-      "rydiwo.opencodes.zeroq.su" = {
+      "${opencodes "rydiwo"}" = {
         forceSSL = true;
         enableACME = true;
         locations."/" = {
@@ -619,7 +624,7 @@ in
       # sapphira itself: opencode web runs as a systemd user service
       # (programs.opencode.web.enable in home/modules/opencode.nix) on
       # 127.0.0.1:4096 with --hostname 0.0.0.0.
-      "opencode.zeroq.su" = {
+      "${fqdn "opencode"}" = {
         forceSSL = true;
         enableACME = true;
         locations."/" = {
@@ -627,7 +632,7 @@ in
           proxyWebsockets = true;
         };
       };
-      "nextcloud.zeroq.su" = {
+      "${fqdn "nextcloud"}" = {
         forceSSL = true;
         enableACME = true;
         locations = {

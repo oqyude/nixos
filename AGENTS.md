@@ -102,6 +102,8 @@ flake.nix
 18. **sops-nix создаёт каталоги-родители секретов от root (0755 root:root) и НЕ меняет владельца уже существующих.** ⇒ home-manager не может создать в них свои файлы (`ln: failed to create symbolic link … Permission denied` → `home-manager-<user>.service` = `status=1/FAILURE`, домашняя активация не применяется), а opencode не может писать `opencode.db`. На rydiwo это уронило первую пересборку 2026-11-06: `~/.config/opencode` и `~/.local/share/opencode` были созданы sops-никсом (13.10) раньше home-manager (06.11) ⇒ `root:root`. На sapphira те же каталоги создал home-manager (пользователь) — не сломано, но класс граблей тот же. Фикс: `system.activationScripts.opencodeSecretDirs` в `modules/users.nix` (root; снипет после `users`, до старта `home-manager-<user>.service`; `chown`/`install` через `|| echo` — у activate-скрипта ERR-trap, падение сделало бы активацию проваленной при уже переключённой системе). → ADR-0009.
 19. **Панель 3x-ui отвечает только на свой `webDomain`, и в контейнере говорит по HTTP.** В таблице `settings` БД панели (`x-ui.db`; контейнер `3xui_app`, внутри контейнера `/etc/x-ui/x-ui.db` — bind-mount `${services-nodes}/<host>/3x-ui/db` → `/etc/x-ui`) лежат `webDomain` (otrecа: `pubray1.zeroq.su`, sapphira: `x.zeroq.su`), `webPort` (2049), `webBasePath` (`/pubray/`), `webCertFile` (пусто ⇒ TLS терминирует nginx) и `apiToken`. Запрос с чужим Host (`http://127.0.0.1:2049/pubray/...`) → **403 с пустым телом**; с `Host: <webDomain>` → 200; `https://127.0.0.1:2049` → «SSL routines::wrong version number». ⇒ рабочий путь к панели — **публичный домен** (nginx → `127.0.0.1:2049`, Host сохраняется), а `webBasePath`/`apiToken` брать **из БД в рантайме**, а не хранить константой в Nix. Юнит `3xui-reconfig.service` (`modules/server/default.nix` — sapphira, `modules/vds/default.nix` — otreca) читает их обёрткой `modules."3x-ui".reconfigRunner` (`podman exec 3xui_app python3 -c …`) и отдаёт скрипту `modules."3x-ui".reconfig` через `PANEL_BASE`/`PANEL_TOKEN`; токен не попадает ни в nix store, ни в журнал, ни в argv. Проверено 2026-11-16 на sapphira: без токена панель → 404, с чужим → 401, с верным → 200; `config.json` после `restartXrayService` **побайтово не изменился** (sha256 совпал) ⇒ ключи REALITY не меняются, клиентские ссылки не рвутся. **Юнит автоматический** (2026-11-16): `wantedBy = [ "podman-3xui_app.service" ]` → symlink `podman-3xui_app.service.wants/3xui-reconfig.service`, поэтому он стартует (а) при загрузке хоста и (б) при каждом старте/перезапуске контейнера панели; порядок — `after = [ "podman-3xui_app.service" "nginx.service" ]` (контейнер и nginx уже подняты; панель может слушать позже — обёртка ждёт готовности до 90 c и падает с внятным сообщением, загрузку не ломая). Ручной `systemctl start 3xui-reconfig.service` остаётся для сценария «панель показывает новое, сервер крутит старое»; он идемпотентен — повторный POST на свежем конфиге `config.json` не меняет. → R1.20.
 
+20. **Домены флота живут в `lib/xlib/net.nix` (`domains.public/opencodes/internal/ad`), а не литералами.** Миграция на другой регистрируемый домен с сохранением субдоменов меняет `domains.public`; сервисные модули (`nginx`, `coredns`, `authelia`, `nextcloud`, `gitea`, `vds`, `opencode`) читают его через `fqdn`/`lan`. Литералы допустимы только в комментариях, `description`/`example`, email и trusted-key. **Домен панели 3x-ui — не в Nix, а в БД** (инвариант 19), поэтому его приводит юнит `3xui-domain-sync.service` (`modules/containers/3x-ui.nix`, скрипт — `modules."3x-ui".domainSync`): `before` + `wantedBy = podman-3xui_app.service`, идемпотентно правит `settings.webDomain` **до** старта контейнера и сам его не перезапускает. Миграция: `nixos-rebuild switch` → `systemctl restart podman-3xui_app` (см. ADR-0012, T63). DNS-провайдер, ACME и **AD-realm (`AD.ZEROQ.SU` — идентичность, не строка)** остаются вне репозитория.
+
 ## Ловушки (выглядит сломанным, намеренно)
 
 | Где | Что выглядит ошибкой | На самом деле |
@@ -135,7 +137,7 @@ flake.nix
 | Добавить home-пакет | `home/<device_type>.nix` |
 | Добавить кросс-модульную опцию | `modules/options.nix` |
 | Изменить mount/имя пользователя | `lib/xlib/dirs.nix`, `lib/xlib/device.nix` |
-| Изменить домен / сертификат | `modules/server/coredns.nix` + `modules/server/nginx.nix` (или `vds/`) |
+| Изменить домен / сертификат | `lib/xlib/net.nix` (`domains.public`) → `modules/server/coredns.nix` + `modules/server/nginx.nix` (или `vds/`); чеклист миграции — ADR-0012 |
 | Sops-секрет | `secrets/<name>.<yaml\|json\|env\|ini>`; `modules/users.nix:99` подключает `secrets/default.yaml`; dotenv/json — через `mkUserSecret` |
 
 ## Проверки
@@ -155,8 +157,11 @@ nix build .#nixosConfigurations.<host>.config.system.build.toplevel
 # см. ADR-0011: nix 2.34.9 роняет `nix flake check` на этом выводе)
 nix develop .#fmt --command treefmt --fail-on-change .
 
-# nixOnDroid
-nix build .#nixOnDroidConfigurations.epral.config.system.build.toplevel
+# nixOnDroid — только на самом устройстве (или там, где есть aarch64 proot
+# в store; на sapphira x86_64 его нет). Вывод — `build.activationPackage`,
+# а не `system.build.toplevel` (в nix-on-droid такого нет), и нужен
+# `--impure`: activation-script использует `builtins.storePath`. См. T64.
+nix build --impure .#nixOnDroidConfigurations.epral.config.build.activationPackage
 
 # внешний диск смонтирован (до рестарта сервисов на нём)
 findmnt /home/oqyude/External
@@ -192,8 +197,8 @@ INIT → ANALYSE → ROADMAP → [DESIGN] → DECOMPOSITION → EXECUTION → ME
 `phases.decomposition = completed`, `phases.execution = completed`,
 `phases.metastate = completed`, `phases.handoff = in_progress`). High-severity
 задач больше нет: T4 (mount-guard) и T20 (CI execute-bit) закрыты 2026-10-25.
-Открытые задачи — non-high (T10, T28–T31, T37, T58) и заблокированные
-T47, T49–T51, T53–T56; в работе — T60, T61.
+Открытые задачи — non-high (T28–T31, T37, T58, T64) и заблокированные
+T47, T51, T53, T55, T56; в работе — T60, T61.
 Список задач — только в `.agent/tasks/manifest.json`; `checkpoints.json` —
 состояние сессии, не задач. Согласованность этой сводки с манифестом
 проверяется автоматически: `.ci/tests/check-agent-consistency.py` (check #12).

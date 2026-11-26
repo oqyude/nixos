@@ -2,6 +2,7 @@
   config,
   lib,
   pkgs,
+  xlib,
   ...
 }:
 {
@@ -15,7 +16,7 @@
     settings = {
       require-sigs = false;
       substituters = [
-        "https://nix-cache.zeroq.su"
+        "https://nix-cache.${xlib.net.domains.public}"
         "https://cache.nixos.org"
         "https://nix-community.cachix.org"
         "https://mirror.yandex.ru/nixos"

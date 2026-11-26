@@ -24,7 +24,7 @@
   # mapping is published. (Restored 2026-10-10 after
   # T10/C5 wrongly removed it and broke Xray REALITY.)
   host."3x-ui" = {
-    certDomain = "pubray1.zeroq.su";
+    certDomain = "pubray1.${xlib.net.domains.public}";
     reality443Forwarding = true;
   };
 
@@ -86,7 +86,7 @@
       Type = "oneshot";
       ExecStart = lib.getExe config.modules."3x-ui".reconfigRunner;
       Environment = [
-        "PANEL_URL=https://pubray1.zeroq.su"
+        "PANEL_URL=https://pubray1.${xlib.net.domains.public}"
       ];
     };
   };

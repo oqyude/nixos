@@ -10,56 +10,61 @@
 # Every address here comes from the fleet registry (lib/xlib/net.nix): the
 # zone and the nginx vhosts have to agree, and a DHCP lease that moved must
 # not leave half of the zone pointing at the old machine.
+let
+  # Zone names and records come from the fleet registry (lib/xlib/net.nix).
+  fqdn = name: "${name}.${xlib.net.domains.public}";
+  lan = name: "${name}.${xlib.net.domains.internal}";
+in
 {
   services.coredns = {
     enable = true;
     config = ''
-      zeroq.su:53 {
+      ${xlib.net.domains.public}:53 {
           hosts {
-              ${xlib.net.hosts.otreca.public} x.zeroq.su
-              ${xlib.net.hosts.sapphira.lan} authelia.zeroq.su
-              ${xlib.net.hosts.sapphira.lan} calibre.zeroq.su
-              ${xlib.net.hosts.sapphira.lan} dns.zeroq.su
-              ${xlib.net.hosts.sapphira.lan} flux.zeroq.su
-              ${xlib.net.hosts.sapphira.lan} git.zeroq.su
-              ${xlib.net.hosts.sapphira.lan} glances.zeroq.su
-              ${xlib.net.hosts.sapphira.lan} herdr.zeroq.su
-              ${xlib.net.hosts.sapphira.lan} homebox.zeroq.su
-              ${xlib.net.hosts.sapphira.lan} immich.zeroq.su
-              ${xlib.net.hosts.sapphira.lan} kuma.zeroq.su
-              ${xlib.net.hosts.sapphira.lan} navidrome.zeroq.su
-              ${xlib.net.hosts.sapphira.lan} nextcloud.zeroq.su
-              ${xlib.net.hosts.sapphira.lan} open.zeroq.su
-              ${xlib.net.hosts.sapphira.lan} office.zeroq.su
-              ${xlib.net.hosts.sapphira.lan} pdf.zeroq.su
-              ${xlib.net.hosts.sapphira.lan} syncthing.zeroq.su
-              ${xlib.net.hosts.sapphira.lan} talk.zeroq.su
-              ${xlib.net.hosts.sapphira.lan} turn.zeroq.su
-              ${xlib.net.hosts.sapphira.lan} vtimeline.zeroq.su
+              ${xlib.net.hosts.otreca.public} ${fqdn "x"}
+              ${xlib.net.hosts.sapphira.lan} ${fqdn "authelia"}
+              ${xlib.net.hosts.sapphira.lan} ${fqdn "calibre"}
+              ${xlib.net.hosts.sapphira.lan} ${fqdn "dns"}
+              ${xlib.net.hosts.sapphira.lan} ${fqdn "flux"}
+              ${xlib.net.hosts.sapphira.lan} ${fqdn "git"}
+              ${xlib.net.hosts.sapphira.lan} ${fqdn "glances"}
+              ${xlib.net.hosts.sapphira.lan} ${fqdn "herdr"}
+              ${xlib.net.hosts.sapphira.lan} ${fqdn "homebox"}
+              ${xlib.net.hosts.sapphira.lan} ${fqdn "immich"}
+              ${xlib.net.hosts.sapphira.lan} ${fqdn "kuma"}
+              ${xlib.net.hosts.sapphira.lan} ${fqdn "navidrome"}
+              ${xlib.net.hosts.sapphira.lan} ${fqdn "nextcloud"}
+              ${xlib.net.hosts.sapphira.lan} ${fqdn "open"}
+              ${xlib.net.hosts.sapphira.lan} ${fqdn "office"}
+              ${xlib.net.hosts.sapphira.lan} ${fqdn "pdf"}
+              ${xlib.net.hosts.sapphira.lan} ${fqdn "syncthing"}
+              ${xlib.net.hosts.sapphira.lan} ${fqdn "talk"}
+              ${xlib.net.hosts.sapphira.lan} ${fqdn "turn"}
+              ${xlib.net.hosts.sapphira.lan} ${fqdn "vtimeline"}
               fallthrough
           }
           cache 300
           log
       }
-      home.arpa:53 {
+      ${xlib.net.domains.internal}:53 {
           hosts {
-              ${xlib.net.hosts.vetymae.lan} vetymae.home.arpa
-              ${xlib.net.hosts.sapphira.lan} ca.home.arpa
-              ${xlib.net.hosts.sapphira.lan} calibre.home.arpa
-              ${xlib.net.hosts.sapphira.lan} dns.home.arpa
-              ${xlib.net.hosts.sapphira.lan} flux.home.arpa
-              ${xlib.net.hosts.sapphira.lan} git.home.arpa
-              ${xlib.net.hosts.sapphira.lan} glances.home.arpa
-              ${xlib.net.hosts.sapphira.lan} home.arpa
-              ${xlib.net.hosts.sapphira.lan} homebox.home.arpa
-              ${xlib.net.hosts.sapphira.lan} immich.home.arpa
-              ${xlib.net.hosts.sapphira.lan} kuma.home.arpa
-              ${xlib.net.hosts.sapphira.lan} navidrome.home.arpa
-              ${xlib.net.hosts.sapphira.lan} nextcloud.home.arpa
-              ${xlib.net.hosts.sapphira.lan} office.home.arpa
-              ${xlib.net.hosts.sapphira.lan} pdf.home.arpa
-              ${xlib.net.hosts.sapphira.lan} sapphira.home.arpa
-              ${xlib.net.hosts.sapphira.lan} syncthing.home.arpa
+              ${xlib.net.hosts.vetymae.lan} ${lan "vetymae"}
+              ${xlib.net.hosts.sapphira.lan} ${lan "ca"}
+              ${xlib.net.hosts.sapphira.lan} ${lan "calibre"}
+              ${xlib.net.hosts.sapphira.lan} ${lan "dns"}
+              ${xlib.net.hosts.sapphira.lan} ${lan "flux"}
+              ${xlib.net.hosts.sapphira.lan} ${lan "git"}
+              ${xlib.net.hosts.sapphira.lan} ${lan "glances"}
+              ${xlib.net.hosts.sapphira.lan} ${xlib.net.domains.internal}
+              ${xlib.net.hosts.sapphira.lan} ${lan "homebox"}
+              ${xlib.net.hosts.sapphira.lan} ${lan "immich"}
+              ${xlib.net.hosts.sapphira.lan} ${lan "kuma"}
+              ${xlib.net.hosts.sapphira.lan} ${lan "navidrome"}
+              ${xlib.net.hosts.sapphira.lan} ${lan "nextcloud"}
+              ${xlib.net.hosts.sapphira.lan} ${lan "office"}
+              ${xlib.net.hosts.sapphira.lan} ${lan "pdf"}
+              ${xlib.net.hosts.sapphira.lan} ${lan "sapphira"}
+              ${xlib.net.hosts.sapphira.lan} ${lan "syncthing"}
               fallthrough
           }
           cache 300

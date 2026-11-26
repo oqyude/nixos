@@ -123,6 +123,34 @@ in
           partOf = [ "podman-compose-3x-ui-root.target" ];
           wantedBy = [ "podman-compose-3x-ui-root.target" ];
         };
+        # `webDomain` — persisted-настройка панели (таблица `settings` в
+        # x-ui.db), а не значение из Nix (инвариант 19 / R1.20). При смене
+        # домена rebuild обновит nginx и ACME, но панель продолжит отвечать
+        # на старое имя → 403 на каждом запросе. Юнит выполняется ДО старта
+        # контейнера (пока SQLite никто не держит) и правит БД; панель
+        # читает настройку при старте.
+        #
+        # Триггер осознанно не автоматический: юнит стартует вместе с
+        # `podman-3xui_app.service`, поэтому миграция =
+        #   nixos-rebuild switch && systemctl restart podman-3xui_app
+        # (перезапуск из самого юнита дал бы цикл зависимостей).
+        # На `vds` guard пуст (mkStorageGuard), на sapphira — монтирование
+        # External, как у самого контейнера.
+        "3xui-domain-sync" = lib.mkIf (certDomain != null) {
+          description = "Reconcile the 3x-ui panel webDomain with the domain declared in Nix";
+          unitConfig = xlib.helpers.mkStorageGuard xlib;
+          before = [ "podman-3xui_app.service" ];
+          wantedBy = [ "podman-3xui_app.service" ];
+          serviceConfig = {
+            Type = "oneshot";
+            RemainAfterExit = false;
+            ExecStart = "${config.modules."3x-ui".domainSync}/bin/3xui-domain-sync";
+            Environment = [
+              "PANEL_DB=${panel}/db/x-ui.db"
+              "PANEL_DOMAIN=${certDomain}"
+            ];
+          };
+        };
         # Auto-update was removed intentionally: the `podman pull` path on the
         # auto-update timer caused the declarative Nix state to diverge from the
         # runtime state in 2026-10-04 (see

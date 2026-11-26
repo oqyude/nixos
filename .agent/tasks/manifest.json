@@ -12,9 +12,9 @@
     "roadmap": "completed",
     "design": "skipped",
     "decomposition": "completed",
-    "execution": "in_progress",
+    "execution": "completed",
     "metastate": "completed",
-    "handoff": "pending"
+    "handoff": "in_progress"
   },
   "tasks": [
     {
@@ -214,7 +214,7 @@
       "id": "T10",
       "title": "C5: решить судьбу reality443Forwarding",
       "type": "decision",
-      "status": "pending",
+      "status": "completed",
       "origin": "user:direct",
       "depends_on": [],
       "acceptance_criteria": [
@@ -227,7 +227,9 @@
         "modules/containers/3x-ui.nix"
       ],
       "blocks": [],
-      "notes": "REVERTED 2026-10-10. Решение (б) оказалось ОШИБОЧНЫМ: modules/vds/nginx.nix (не тронут) всё ещё маршрутизирует pubrayx1.zeroq.su/default → 127.0.0.1:15380, поэтому после удаления маппинга 127.0.0.1:15380:443/tcp nginx stream смотрит в мёртвый порт и Xray REALITY недоступен (владелец: 'xray по прежнему не работает'). Восстановлено: reality443Forwarding в options.nix, reality443Forwarding=true в vds/default.nix, realityPorts в 3x-ui.nix + ports = basePorts ++ realityPorts. Проверено: nix eval показывает [..., \"127.0.0.1:15380:443/tcp\"]. Решение вернуться к (а): опция нужна, её роль — публикация 15380→443 для nginx stream SNI-routing."
+      "notes": "REVERTED 2026-10-10. Решение (б) оказалось ОШИБОЧНЫМ: modules/vds/nginx.nix (не тронут) всё ещё маршрутизирует pubrayx1.zeroq.su/default → 127.0.0.1:15380, поэтому после удаления маппинга 127.0.0.1:15380:443/tcp nginx stream смотрит в мёртвый порт и Xray REALITY недоступен (владелец: 'xray по прежнему не работает'). Восстановлено: reality443Forwarding в options.nix, reality443Forwarding=true в vds/default.nix, realityPorts в 3x-ui.nix + ports = basePorts ++ realityPorts. Проверено: nix eval показывает [..., \"127.0.0.1:15380:443/tcp\"]. Решение вернуться к (а): опция нужна, её роль — публикация 15380→443 для nginx stream SNI-routing.",
+      "verified_at": "2026-11-26",
+      "fixes": "ЗАКРЫТО 2026-11-26: принято решение (а) — опция остаётся. Роль зафиксирована в ADR-0003, `.agent/rules/project-rules.md` (R1.13) и в комментарии `modules/vds/default.nix:21-28`; ловушка в AGENTS.md прямо запрещает удаление. Повторное удаление = регресс (было в T10/C5)."
     },
     {
       "id": "T11",
@@ -844,21 +846,23 @@
       "id": "T49",
       "title": "home/primary.nix:35-69 и home/secondary.nix:32-66 — идентичный хвост (0 отличий)",
       "type": "refactor",
-      "status": "pending",
+      "status": "completed",
       "origin": "session techdebt-audit-2026-10-23",
       "depends_on": [],
-      "description": "Заблокировано: та же причина, что T47 (merge-семантика HM)."
+      "description": "ЗАКРЫТО 2026-11-26: дубля больше нет. После T60 (`home/modules/opencode-desktop.nix`) и herdr-модулей файлы разошлись: primary/secondary отличаются symlink-путями (`easyeffects`, `Music`), импортами (`herdr.nix`, `herdr-runtime.nix`, `opencode-desktop.nix`) и хвостом. Проверено `diff home/primary.nix home/secondary.nix` — общий идентичный хвост отсутствует.",
+      "verified_at": "2026-11-26"
     },
     {
       "id": "T50",
       "title": "Реестр хостов и адресов отсутствует: 42+5+2 хардкода IP",
       "type": "refactor",
-      "status": "pending",
+      "status": "completed",
       "origin": "session techdebt-audit-2026-10-23",
       "depends_on": [
         "T46"
       ],
-      "description": "ЧАСТИЧНО закрыто 2026-11-15 (ветка `agent`): создан реестр адресов флота `lib/xlib/net.nix` (хосты, публичные DNS, сети, общие порты), и все хардкоды адресов флота переведены на него — 192.168.1.20 (41 вхождение), 100.64.0.0, 109.248.161.5, 217.60.3.12, 100.64.1.0, 192.168.1.102, 192.168.1.100, 192.168.1.101, 192.168.1.1, 1.1.1.1, 8.8.8.8. Остатки сознательные: 127.0.0.1/0.0.0.0 — константы языка, не топология флота; сеть 10.66.0.0/24 — у PXE-инфраструктуры своя опционная поверхность (modules/pxe-infra/options.nix); home/modules/opencode.nix — рабочая конфигурация агента владельца, её рефакторинг запрещён (ADR-0009). Поведение проверено: .ci/verify/config-fingerprint.sh — снимок конфигурации всех хостов до/после идентичен."
+      "description": "ЗАКРЫТО 2026-11-26: реестр создан и работает. 2026-11-15 (ветка `agent`, `0ab4557`) появился `lib/xlib/net.nix` (хосты, публичные DNS, сети, общие порты), и все хардкоды адресов флота переведены на него — 192.168.1.20 (41 вхождение), 100.64.0.0, 109.248.161.5, 217.60.3.12, 100.64.1.0, 192.168.1.102, 192.168.1.100, 192.168.1.101, 192.168.1.1, 1.1.1.1, 8.8.8.8. На 2026-11-26: 84 обращения к `xlib.net`; литералов адресов флота в исполняемых выражениях не осталось — они сохранились только в комментариях (например, `modules/server/nginx.nix:79`, `home/modules/opencode-desktop.nix:24`) и в `example` одной опции `modules/server/samba-ad.nix`. Остатки сознательные: 127.0.0.1/0.0.0.0 — константы языка, не топология флота; сеть 10.66.0.0/24 — у PXE-инфраструктуры своя опционная поверхность (modules/pxe-infra/options.nix); home/modules/opencode.nix — рабочая конфигурация агента владельца, её рефакторинг запрещён (ADR-0009). Поведение проверено: .ci/verify/config-fingerprint.sh — снимок конфигурации всех хостов до/после идентичен.",
+      "verified_at": "2026-11-26"
     },
     {
       "id": "T51",
@@ -896,12 +900,13 @@
       "id": "T54",
       "title": "Мёртвый flake-инпут proxy-suite (+ nix-minecraft только для архива)",
       "type": "refactor",
-      "status": "pending",
+      "status": "completed",
       "origin": "session techdebt-audit-2026-10-23",
       "depends_on": [
         "T41"
       ],
-      "description": "Заблокировано: нужен `nix flake lock` и проверка сборок."
+      "description": "ЗАКРЫТО 2026-11-26: `proxy-suite` удалён 2026-11-15 (см. комментарий `flake.nix:92-104`). `nix-minecraft` оставлен осознанно: используется только архивным `archive/server-modules/minecraft.nix`, который не импортируется ни одним хостом; удаление потребовало бы `nix flake lock` ради нулевой выгоды. Решение зафиксировано в комментарии flake.nix.",
+      "verified_at": "2026-11-26"
     },
     {
       "id": "T55",
@@ -1059,14 +1064,65 @@
         "в репозитории не осталось хардкодов адресов флота (кроме намеренных)"
       ],
       "completed_in_session": "hygiene-2026-11-15"
+    },
+    {
+      "id": "T63",
+      "title": "Домены в реестре флота + синхронизация webDomain панели 3x-ui",
+      "type": "refactor",
+      "status": "completed",
+      "origin": "user:direct",
+      "depends_on": [
+        "T50"
+      ],
+      "files": [
+        "lib/xlib/net.nix",
+        "modules/server/nginx.nix",
+        "modules/server/coredns.nix",
+        "modules/server/default.nix",
+        "modules/server/authelia.nix",
+        "modules/server/nextcloud.nix",
+        "modules/server/engipy-frontend.nix",
+        "modules/server/gitea.nix",
+        "modules/server/gitea-runner.nix",
+        "modules/server/onlyoffice.nix",
+        "modules/vds/default.nix",
+        "modules/vds/nginx.nix",
+        "modules/vds/netbird.nix",
+        "modules/containers/3x-ui.nix",
+        "modules/containers/open-webui.nix",
+        "modules/3x-ui/default.nix",
+        "modules/essentials/settings.nix",
+        "home/modules/opencode.nix",
+        "home/modules/opencode-desktop.nix"
+      ],
+      "description": "Пользователь допускает миграцию на другой регистрируемый домен с сохранением субдоменов. Добавлены `xlib.net.domains` (`public`, `opencodes`, `internal`, `ad`); все живые хостнеймы (nginx sites/vhosts, CoreDNS обе зоны, certDomain, cookieDomain, PANEL_URL, ROOT_URL, trusted_domains, CORS, netbird, opencode-домены, substituter) выводятся из реестра. Литералы оставлены только в комментариях/`example`/email/trusted-key и в БД панели. Для домена в БД — `3xui-domain-sync.service` (опция `modules.\"3x-ui\".domainSync`): `before`+`wantedBy=podman-3xui_app.service`, идемпотентно правит `settings.webDomain`, контейнер не перезапускает. Значения не менялись (чистый рефакторинг), доказательство — config-fingerprint до/после; AD-realm и DNS/ACME — вне репозитория, чеклист в ADR-0012.",
+      "adr": "0012",
+      "verified_at": "2026-11-26"
+    },
+    {
+      "id": "T64",
+      "title": "epral: nginx-mainline импортировался в nix-on-droid; документированный вывод неверен",
+      "type": "fix",
+      "status": "pending",
+      "origin": "agent:analysis",
+      "depends_on": [
+        "T63"
+      ],
+      "files": [
+        "modules/default.nix",
+        "modules/nginx-mainline.nix",
+        "AGENTS.md"
+      ],
+      "description": "Найдено при проверке T63. (1) ИСПРАВЛЕНО: `strictModule` (его использует только `configurations/mobile.nix` → nix-on-droid) импортировал `modules/nginx-mainline.nix`, который требует аргумент `inputs` и опцию `services.nginx` — их в nix-on-droid нет. `nixOnDroidConfigurations.epral` не вычислялся с коммита 5712abb (nginx 1.31.9). Импорт убран из `strictModule`, комментарий в nginx-mainline исправлен; конфиг теперь проходит модульную систему. (2) ИСПРАВЛЕНО в AGENTS.md: проверка указывала на несуществующий `config.system.build.toplevel`; правильный вывод — `config.build.activationPackage`, и нужен `--impure` (`builtins.storePath` в activation-script). (3) ОСТАЛОСЬ: собрать/вычислить на самом epral — на sapphira (x86_64) нет aarch64-пути `proot-termux-static` в store, поэтому `nix build --impure` падает на отсутствующем пути, а не на конфиге. Проверить `nix build --impure .#nixOnDroidConfigurations.epral.config.build.activationPackage` на устройстве и подтвердить, что регрессия закрыта.",
+      "verified_at": "2026-11-26"
     }
   ],
-  "backlog_count": 39,
+  "backlog_count": 36,
   "backlog_count_breakdown": {
     "f_questions_waiting_owner": 22,
-    "pending_tasks": 15,
+    "pending_tasks": 12,
     "in_progress_tasks": 2
   },
-  "backlog_note": "Обновлено 2026-11-15 (ветка `agent`): 22 F-вопроса владельцу + 15 pending + 2 in_progress. Pending: T10, T28, T29, T30, T31, T37, T47, T49, T50, T51, T53, T54, T55, T56, T58. В работе: T60, T61. Закрыты: T3 (преmise опровергнут runtime-проверкой nftables), T4/T52 (guard → [Unit], vds исключён), T20 (CI execute-bit), T38 (ротация токена), T57 (синхронизация метаданных), T62 (гигиена репозитория).",
-  "last_updated": "2026-11-15"
+  "backlog_note": "Обновлено 2026-11-26: 22 F-вопроса владельцу + 12 pending + 2 in_progress. Pending: T28, T29, T30, T31, T37, T47, T51, T53, T55, T56, T58, T64. В работе: T60, T61. Закрыты 2026-11-26 (сверка с кодом): T10 (решение (а), опция остаётся), T49 (дубль исчез после T60), T50 (реестр `lib/xlib/net.nix` работает), T54 (`proxy-suite` удалён, `nix-minecraft` оставлен осознанно). 2026-11-26 добавлены T63 (домены в реестре + `3xui-domain-sync`, ADR-0012) и T64 (epral: убран nginx-mainline из nix-on-droid; проверить сборку на устройстве). Ранее закрыты: T3 (premise опровергнут runtime-проверкой nftables), T4/T52 (guard → [Unit], vds исключён), T20 (CI execute-bit), T38 (ротация токена), T57 (синхронизация метаданных), T62 (гигиена репозитория).",
+  "last_updated": "2026-11-26"
 }
