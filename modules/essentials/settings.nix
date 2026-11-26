@@ -22,7 +22,7 @@
         "https://mirror.yandex.ru/nixos"
         "https://cache.nixos.kz"
         # "https://cache.xd0.zip"
-        "https://nixos-cache-proxy.cofob.dev"
+        # "https://nixos-cache-proxy.cofob.dev"
         # "https://nixos-cache-proxy.sweetdogs.ru"
         # "https://nixos-cache-proxy.elxreno.com"
         # "https://nixos.snix.store" # https://nixos.snix.store/
