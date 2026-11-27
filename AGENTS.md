@@ -116,7 +116,7 @@ flake.nix
 | `vds/nginx.nix`, `events {}` | Пустой блок → `worker_connections` = **512** (дефолт) | Не баг, но и не запас: при окне недоступности REALITY клиенты дают ретрай-флуд и исчерпывают 512 → «не работает всё» даже после починки первопричины (1668 ошибок за ~40 мин). Известный пробел |
 | Настройки панели | `GET https://pubray1.zeroq.su/` → **404** | Панель жива: `webBasePath=/pubray/`, реальный URL `https://pubray1.zeroq.su/pubray/`. Не «чинить» nginx под `/` |
 | Панель 3x-ui на локальном адресе | `http://127.0.0.1:2049/pubray/...` → **403 с пустым телом**, `https://127.0.0.1:2049` → «SSL routines::wrong version number» | Не баг панели: она отвечает только на свой `webDomain` (`pubray1.zeroq.su` / `x.zeroq.su`) и говорит внутри контейнера по HTTP. Рабочий путь — публичный домен → инв. 19, R1.20 |
-| `modules/server/default.nix:9-50` | Комментарий-блок на строках 43-49 выглядит как «список отключённых модулей» | T16 завершена: закомментированных импортов 0. `archive/server-modules/` — 12 файлов (coturn, mealie, memos, minecraft, n8n, netdata, nfs, rsync, step-ca, transmission, trilium, zerotier); `archive/containers/` — `remnawave.nix`, `kokoro-tts.nix`, `openhands.nix`; `stirling-pdf.nix` удалён в `5dd7a58` (поглощён `bentopdf.nix`); `open-webui.nix` переехал в `modules/containers/` и активен |
+| `modules/server/default.nix:9-55` | Комментарий-блок выглядит как «список отключённых модулей» | T16 закрыла архив (`archive/server-modules/` — 12 файлов, `archive/containers/` — 3; `stirling-pdf.nix` удалён в `5dd7a58`), но **три импорта закомментированы сознательно**: `../containers/open-webui.nix:14`, `./glances.nix:29`, `./uptime-kuma.nix:55`. `open-webui.nix` **не активен** (выключен 2026-10-30: контейнер падал); glances/uptime-kuma — решение владельца. Строка «закомментированных импортов 0» была ложной, исправлено 2026-11-27 (ревью 2026-11-26) |
 | `home/modules/opencode.nix:449` | `systemd.user.services.opencode-web.Service` | Правильный паттерн, не баг. Баг `serviceConfig` был и исправлен в `c73a698`. Ссылка «339/407» из более ранней редакции протухла дважды; актуальна строка 449. R2 удерживает от возврата |
 | `home/modules/opencode.nix` | Конфиг opencode написан вручную (`xdg.configFile`), мимо `programs.opencode.settings` | HM-модуль `programs.opencode` — v1-only: ключ `plugin` (ед.ч.), `mcp` плоской картой, `tui.json` вместо `cli.json`, а `validateFiles.tui` требует `passthru.jsonschema.tui`, которого в v2-пакете нет. Писать руками — не «костыль», а требование v2 → R1.19 |
 | `home/modules/opencode.nix` (sapphira) и `home/modules/opencode-desktop.nix` (rydiwo) | Два почти одинаковых модуля opencode — «дубль, который надо слить» | Осознанно: переработка рабочего opencode на сервере ломает агента владельца, а проверить её можно только чтением. Правка нового хоста не должна трогать старый → ADR-0009 |
@@ -126,7 +126,8 @@ flake.nix
 | `herdr integration install opencode` | Падает: `cannot update ~/.config/opencode/cli.json: config has multiple hard links` | `cli.json` — read-only симлинк в /nix/store, а herdr намеренно не пишет в файлы с несколькими хардлинками. Интеграция **не ставится сознательно**: на sapphira не установлена ни одна agent-интеграция herdr → R1.19 |
 | `configurations/vds.nix:71-92` | `table inet filter` без финального правила/policy | Намеренно: политику задаёт `inet nixos-fw` (`policy drop`). `policy drop` в эту таблицу добавит второй финальный drop и заблокирует VDS целиком — см. инв. 6 |
 | `100.64.0.0` | Первый адрес CGNAT `/10` | Tailscale-адрес sapphira, см. инв. 4 |
-| `configurations/server.nix:61-63` | `z /mnt/services 0777` | World-writable точка монтирования; см. задачу T4 |
+| `configurations/server.nix:79-81` | `z /mnt/services 0777` | World-writable корень данных всех сервисов. Права не «чинить» на месте: точка переносится с `/mnt/services` на `/var/lib/services` — T65 (решение владельца 2026-11-27) |
+| `modules/server/samba.nix` (и `modules/vds/samba.nix`) | Шара `root` (`path=/`, `read only=no`, `force user=root`) и шары `oqyude`/`nixos` writable выглядят как дыра | **Принятый риск** (решение владельца 2026-11-27): доступ `oqyude` по SMB **не ограничивать** — `hosts allow`, read-only на `nixos` и сужение `valid users` не вводить. Шара `root` остаётся для универсального доступа. SMB-passdb свой (`tdbsam`, `unix password sync = No`), 445 роутером не проброшен. На otreca samba снята 2026-11-27 (импорт убран) — там она не нужна |
 
 ## Куда лезть по задаче
 
@@ -197,7 +198,7 @@ INIT → ANALYSE → ROADMAP → [DESIGN] → DECOMPOSITION → EXECUTION → ME
 `phases.decomposition = completed`, `phases.execution = completed`,
 `phases.metastate = completed`, `phases.handoff = in_progress`). High-severity
 задач больше нет: T4 (mount-guard) и T20 (CI execute-bit) закрыты 2026-10-25.
-Открытые задачи — non-high (T28–T31, T37, T58, T64) и заблокированные
+Открытые задачи — non-high (T28–T31, T37, T58, T64, T65) и заблокированные
 T47, T51, T53, T55, T56; в работе — T60, T61.
 Список задач — только в `.agent/tasks/manifest.json`; `checkpoints.json` —
 состояние сессии, не задач. Согласованность этой сводки с манифестом

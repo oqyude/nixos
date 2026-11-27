@@ -47,6 +47,12 @@ jobs:
           done
 
       - name: evaluate the nix-on-droid configuration
+        # nix-on-droid has no `system.build.toplevel` (T64); the output is
+        # `build.activationPackage`, and it needs `--impure` (activation-script
+        # uses builtins.storePath). A full build also needs an aarch64 proot
+        # that the x86_64 runner does not have. `stateVersion` forces the whole
+        # module tree to evaluate (broken imports/options surface here) without
+        # either dependency; the full build stays a manual check on the device.
         run: |
-          nix --extra-experimental-features "nix-command flakes" eval --raw \
-            '.#nixOnDroidConfigurations.epral.config.system.build.toplevel.drvPath'
+          nix --extra-experimental-features "nix-command flakes" eval --impure --raw \
+            '.#nixOnDroidConfigurations.epral.config.system.stateVersion'

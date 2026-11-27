@@ -82,6 +82,13 @@
 
   host.ssh.enable = true;
 
+  # Daily closure prebuild on a 2-core / 5.6 GiB box that also hosts CI and
+  # every service. On rydiwo this exact unit was OOM-killed before the
+  # host-scoped `MemoryMax = "6G"` (configurations/mini-laptop.nix:126).
+  # Owner decision 2026-11-27: 2G on sapphira. A killed prebuild is harmless
+  # (the next run resumes from /nix/store) and cannot push the host into swap.
+  systemd.services.nixos-prebuild.serviceConfig.MemoryMax = "2G";
+
   # PowerShell — хостовый инструмент, а не пользовательский.
   #
   # Зачем: на sapphira живёт `metaagent-director`, у которого есть вторая

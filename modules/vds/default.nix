@@ -9,7 +9,10 @@
     ../containers/3x-ui.nix
     ../3x-ui
     ./nginx.nix
-    ./samba.nix
+    # Samba is not used on the VDS: 445 is dropped by `inet nixos-fw`
+    # (invariant 6), nmbd is off, and no client mounts these shares.
+    # Owner decision 2026-11-27. `modules/vds/samba.nix` is kept for now
+    # as an unreferenced scaffold; delete it in the next cleanup pass.
     ./systemd.nix
     # NetBird is not deployed on the VDS. The module is kept as a scaffold
     # (every option in it is `enable = false`), so this line stays commented

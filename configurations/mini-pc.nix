@@ -80,7 +80,9 @@
       };
     };
   };
-  nixpkgs.config.pulseaudio = true;
+  # `nixpkgs.config.pulseaudio` was removed 2026-11-27: it is deprecated in
+  # current nixpkgs and has no effect (evaluation warning). PipeWire is the
+  # audio stack here; the option only produced noise during `nix flake check`.
 
   system.stateVersion = "26.05";
 }

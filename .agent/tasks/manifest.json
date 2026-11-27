@@ -1115,14 +1115,36 @@
       ],
       "description": "Найдено при проверке T63. (1) ИСПРАВЛЕНО: `strictModule` (его использует только `configurations/mobile.nix` → nix-on-droid) импортировал `modules/nginx-mainline.nix`, который требует аргумент `inputs` и опцию `services.nginx` — их в nix-on-droid нет. `nixOnDroidConfigurations.epral` не вычислялся с коммита 5712abb (nginx 1.31.9). Импорт убран из `strictModule`, комментарий в nginx-mainline исправлен; конфиг теперь проходит модульную систему. (2) ИСПРАВЛЕНО в AGENTS.md: проверка указывала на несуществующий `config.system.build.toplevel`; правильный вывод — `config.build.activationPackage`, и нужен `--impure` (`builtins.storePath` в activation-script). (3) ОСТАЛОСЬ: собрать/вычислить на самом epral — на sapphira (x86_64) нет aarch64-пути `proot-termux-static` в store, поэтому `nix build --impure` падает на отсутствующем пути, а не на конфиге. Проверить `nix build --impure .#nixOnDroidConfigurations.epral.config.build.activationPackage` на устройстве и подтвердить, что регрессия закрыта.",
       "verified_at": "2026-11-26"
+    },
+    {
+      "id": "T65",
+      "title": "`/mnt/services` → `/var/lib/services`: перенос точки данных сервисов",
+      "type": "refactor",
+      "status": "pending",
+      "origin": "user:direct 2026-11-27",
+      "depends_on": [],
+      "files": [
+        "lib/xlib/dirs.nix",
+        "lib/xlib/helpers.nix",
+        "configurations/server.nix",
+        "configurations/vds.nix",
+        "modules/server/default.nix",
+        "modules/server/gitea.nix",
+        "modules/vds/systemd.nix",
+        "modules/containers/3x-ui.nix",
+        "modules/containers/tape-rotation.nix",
+        "AGENTS.md"
+      ],
+      "description": "Решение владельца 2026-11-27 по ревью 2026-11-26: перенести точку данных всех сервисов с `/mnt/services` на `/var/lib/services`; вопрос прав (сейчас реально 0777 из-за `z /mnt/services 0777` в `configurations/server.nix:80`, перекрывающего `d … 0755` в `modules/server/default.nix:166`) откладывается до переноса. `/mnt` — для съёмных носителей, а `/mnt/services` — bind-mount `/home/$user/External/Services`, корень данных postgresql/gitea/nextcloud/immich/3x-ui и др. План: (1) сменить единственный источник `xlib.dirs.services-mnt-folder` в `lib/xlib/dirs.nix`; (2) обновить `mkBindMount` what/where в `configurations/server.nix`; (3) убрать/переписать tmpfiles-правила (`z 0777`, `d 0755`) и `xlib.dirs.services-nodes-folder` (панель 3x-ui, tape-rotation); (4) проверить `mkStorageGuard` (он смотрит на `server-home`, а не на services) и `RequiresMountsFor` у rsync; (5) миграция данных: остановить сервисы, `rsync -aHAX` на новый target, сверить размеры/чексуммы, `findmnt`, старт, `nixos-rebuild switch`; (6) otreca: `/mnt/services` там не bind-mount, данные 3x-ui/tape-rotation лежат на корневой ФС — перенести каталог и обновить `rsync-services-sync`. Приёмка: `findmnt /var/lib/services` — тот же источник; режим не 0777; все 12 guarded-сервисов и 3xui-domain-sync/reconfig стартуют; `nix build` для sapphira и otreca; `.ci/checks.sh --no-build`; данные до/после совпадают. Откат — вернуть старый bind-mount и путь в `dirs.nix`. Не трогать инварианты 2/11/19 (имена юнитов, guard в `unitConfig`, домен панели в БД).",
+      "verified_at": "2026-11-27"
     }
   ],
-  "backlog_count": 36,
+  "backlog_count": 37,
   "backlog_count_breakdown": {
     "f_questions_waiting_owner": 22,
-    "pending_tasks": 12,
+    "pending_tasks": 13,
     "in_progress_tasks": 2
   },
-  "backlog_note": "Обновлено 2026-11-26: 22 F-вопроса владельцу + 12 pending + 2 in_progress. Pending: T28, T29, T30, T31, T37, T47, T51, T53, T55, T56, T58, T64. В работе: T60, T61. Закрыты 2026-11-26 (сверка с кодом): T10 (решение (а), опция остаётся), T49 (дубль исчез после T60), T50 (реестр `lib/xlib/net.nix` работает), T54 (`proxy-suite` удалён, `nix-minecraft` оставлен осознанно). 2026-11-26 добавлены T63 (домены в реестре + `3xui-domain-sync`, ADR-0012) и T64 (epral: убран nginx-mainline из nix-on-droid; проверить сборку на устройстве). Ранее закрыты: T3 (premise опровергнут runtime-проверкой nftables), T4/T52 (guard → [Unit], vds исключён), T20 (CI execute-bit), T38 (ротация токена), T57 (синхронизация метаданных), T62 (гигиена репозитория).",
-  "last_updated": "2026-11-26"
+  "backlog_note": "Обновлено 2026-11-27: 22 F-вопроса владельцу + 13 pending + 2 in_progress. Pending: T28, T29, T30, T31, T37, T47, T51, T53, T55, T56, T58, T64, T65. В работе: T60, T61. 2026-11-27 добавлена T65 (`/mnt/services` → `/var/lib/services`, решение владельца по ревью 2026-11-26; права 0777 отложены до переноса). Закрыты 2026-11-26 (сверка с кодом): T10 (решение (а), опция остаётся), T49 (дубль исчез после T60), T50 (реестр `lib/xlib/net.nix` работает), T54 (`proxy-suite` удалён, `nix-minecraft` оставлен осознанно). 2026-11-26 добавлены T63 (домены в реестре + `3xui-domain-sync`, ADR-0012) и T64 (epral: убран nginx-mainline из nix-on-droid; проверить сборку на устройстве). Ранее закрыты: T3 (premise опровергнут runtime-проверкой nftables), T4/T52 (guard → [Unit], vds исключён), T20 (CI execute-bit), T38 (ротация токена), T57 (синхронизация метаданных), T62 (гигиена репозитория).",
+  "last_updated": "2026-11-27"
 }
