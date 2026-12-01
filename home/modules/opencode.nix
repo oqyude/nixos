@@ -5,15 +5,12 @@
 # 2026-10-20: sapphira migrated from OpenCode 1.19.0 (v1) to OpenCode 2.0.32
 # (v2). See ADR-0006. The v1 -> v2 deltas that matter here:
 #
-#   * package     — v2 is NOT in nixos-unstable yet (that still ships 1.19.0).
-#                   It landed in nixpkgs master (PR #569770, merged 2026-10-19),
-#                   so the binary comes from the `nixpkgs-master` input that was
-#                   already wired into this flake. `nix flake update
-#                   nixpkgs-master` is what moves the pin onto a rev that has
-#                   v2 — the lock must be updated together with this file.
-#                   2026-11-09: устарело. v2 давно есть в nixos-unstable, и по
-#                   слову владельца пакет снова берётся из обычного nixpkgs
-#                   (`pkgs.opencode`); `nixpkgs-master` в этой ветке не нужен.
+#   * package     — на момент миграции v2 не было в nixos-unstable, поэтому
+#                   бинарь брался из входа `nixpkgs-master`. 2026-11-09: v2
+#                   появился в nixos-unstable, пакет снова `pkgs.opencode`
+#                   (обычный nixpkgs). 2026-12-02 вход `nixpkgs-master` удалён
+#                   из `flake.nix`; версия следует за пином nixpkgs
+#                   (e713fda, 2026-11-29 → opencode 2.4.1).
 #   * config keys — v1: `plugin` (singular) + `mcp` (flat map).
 #                   v2: `plugins` (plural) + `mcp.servers` (nested).
 #   * tui.json    — v1 wrote CLI/TUI prefs to `tui.json`; v2 reads them from
@@ -63,13 +60,11 @@
   ...
 }:
 let
-  # 2026-11-09: пакет берётся из обычного nixpkgs (nixos-unstable), без
-  # `nixpkgs-master` — решение владельца: «пусть будет дефолтно». Осторожно:
-  # в ЗАМОРОЖЕННОМ ревизии флейка (flake.lock, nixpkgs 31ecbaca, 2026-10-27)
-  # лежит opencode 2.1.4, тогда как из master приходил 2.2.6, а живой сервер
-  # сейчас 2.2.5. То есть пересборка БЕЗ `nix flake update nixpkgs` откатит
-  # версию на три минора. `nixpkgs-master` остаётся в flake ради
-  # nextcloud/onlyoffice и opencode больше не трогает.
+  # 2026-11-09: пакет берётся из обычного nixpkgs (nixos-unstable), а не из
+  # `nixpkgs-master` — решение владельца «пусть будет дефолтно».
+  # 2026-12-02: вход `nixpkgs-master` удалён из flake.nix целиком, поэтому
+  # версия opencode = версия пина nixpkgs (e713fda, 2026-11-29 → opencode
+  # 2.4.1). Обновляется только через `nix flake update nixpkgs`.
   opencodeV2 = pkgs.opencode;
 
   # Plugin spec. Pinned exactly (no @latest): v2 auto-updates only unpinned

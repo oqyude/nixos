@@ -7,11 +7,6 @@
   ...
 }:
 let
-  master = import inputs.nixpkgs-master {
-    system = "x86_64-linux";
-    config.allowUnfree = true;
-    config.allowUnfreePredicate = true;
-  };
   fqdn = name: "${name}.${xlib.net.domains.public}";
   lan = name: "${name}.${xlib.net.domains.internal}";
 in
@@ -153,7 +148,7 @@ in
     # collabora-online = {
     #   enable = false;
     #   port = 9980;
-    #   # package = master.collabora-online;
+    #   # package = pkgs.collabora-online;
     #   settings = {
     #     server_name = "office.zeroq.su";
     #     ssl = {

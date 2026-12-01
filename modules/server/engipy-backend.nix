@@ -276,7 +276,8 @@ in
         OMP_NUM_THREADS = "1";
         OPENBLAS_NUM_THREADS = "1";
         TOKENIZERS_PARALLELISM = "false";
-      } // lib.optionalAttrs cfg.enableAbModels {
+      }
+      // lib.optionalAttrs cfg.enableAbModels {
         # Dev/AB-инструмент: legacy-модели в реестре (rubert-tiny2, e5-large).
         ENGIPY_ENABLE_AB_MODELS = "1";
       };

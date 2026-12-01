@@ -1,6 +1,6 @@
 {
   "version": "3.0.0",
-  "updated_at": "2026-11-26",
+  "updated_at": "2026-12-02",
   "decisions": [
     {
       "id": "0001",
@@ -246,6 +246,28 @@
       "task": "T63",
       "resolution": "Домены вынесены в `lib/xlib/net.nix` (`domains.public/opencodes/internal/ad`), все живые хостнеймы выводятся из реестра; литералы остались только в комментариях, `example`, email и trusted-key. `webDomain` панели 3x-ui живёт в БД (инвариант 19), поэтому добавлен `3xui-domain-sync.service` (скрипт — опция `modules.\"3x-ui\".domainSync`): `before`+`wantedBy=podman-3xui_app.service`, идемпотентно правит `settings.webDomain` до старта контейнера, контейнер сам не перезапускает. Миграция: `nixos-rebuild switch` → `systemctl restart podman-3xui_app`; DNS/ACME и AD-realm — вне репозитория (чеклист в ADR).",
       "moot_unless": "Домен не будет меняться, либо миграция пойдёт через пересоздание хостов, а не переименование домена."
+    },
+    {
+      "id": "0013",
+      "title": "3x-ui — пин v3.11.0 → v3.12.0 (ядро 26.10.21 → 26.11.9)",
+      "status": "accepted",
+      "date": "2026-12-02",
+      "file": ".agent/decisions/0013-3x-ui-3.12.0.md",
+      "tags": [
+        "3x-ui",
+        "xray",
+        "reality",
+        "image-pin",
+        "db-migration",
+        "invariant",
+        "R1.5",
+        "R1.8",
+        "R1.16",
+        "R1.18"
+      ],
+      "resolution": "image = ghcr.io/mhsanaei/3x-ui:v3.12.0 (явный тег; :latest остаётся запрещён, R1.5). Бандл — Xray-core 26.11.9 (та же ветка ≥ 26.9.8 ⇒ REALITY по-прежнему требует fp ∈ {chrome,firefox,safari} и minClientVer = 1.0.0, R1.16). Оба блокера апстрима проверены и не применимы: в шаблонах нет нешифрованных VLESS/Trojan аутбаундов в CGNAT/198.18.0.0/15 и нет секций geodata. Автоматические миграции: замена ключа сессии (все админы разлогиниваются один раз), перезапись freedom final-правил, слияние групп клиентов; миграции БД необратимы ⇒ бэкап тома db/ снят до первого старта (sapphira: /home/oqyude/External/Services/nodes/sapphira/3x-ui/db/; otreca: /mnt/services/nodes/otreca/3x-ui/db/). Версия ядра остаётся состоянием БД панели (R1.8): если после старта панель держит 26.10.21 — выбрать 26.11.9 + restartXrayService (R1.18).",
+      "moot_unless": "Апстрим отзывает бандл 26.11.9 либо ядро перестаёт жить в БД панели.",
+      "resolved_at": "2026-12-02"
     }
   ],
   "proposals": [

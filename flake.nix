@@ -3,7 +3,6 @@
   inputs = {
     # nixpkgs
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-    nixpkgs-master.url = "github:NixOS/nixpkgs/master";
 
     # fresh-editor 0.5.4 в текущем пине nixpkgs (f4a03c0) не собирается:
     # cargo-setup-hook безусловно ставит RUSTONIG_SYSTEM_LIBONIG=1, а пакет

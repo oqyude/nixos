@@ -361,22 +361,6 @@
         "type": "github"
       }
     },
-    "nixpkgs-master": {
-      "locked": {
-        "lastModified": 1796139915,
-        "narHash": "sha256-9E7Pcbt/zys8Oz36yE6M3lwO5jRv5YxLXyX3PppPF6E=",
-        "owner": "NixOS",
-        "repo": "nixpkgs",
-        "rev": "415b9cf9233d3448e0acefce67a75ebfb51893e8",
-        "type": "github"
-      },
-      "original": {
-        "owner": "NixOS",
-        "ref": "master",
-        "repo": "nixpkgs",
-        "type": "github"
-      }
-    },
     "nmd": {
       "inputs": {
         "nixpkgs": [
@@ -454,7 +438,6 @@
         "nixos-wsl": "nixos-wsl",
         "nixpkgs": "nixpkgs",
         "nixpkgs-fresh": "nixpkgs-fresh",
-        "nixpkgs-master": "nixpkgs-master",
         "plasma-manager": "plasma-manager",
         "sops-nix": "sops-nix",
         "utils": "utils"

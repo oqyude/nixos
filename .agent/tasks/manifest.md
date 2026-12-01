@@ -257,8 +257,8 @@ false positive на `modules/server/secrets/authelia.yaml`.
 **Type:** дрейф
 **Где:** `.ci/checks.sh:16` (комментарий), `:20` (имя хелпера), `:30-31` (whitelist); `.pre-commit-config.yaml:8`
 
-**Суть:** панель запинена на `v3.11.0` (`modules/containers/3x-ui.nix:71`, с
-2026-10-25, ADR-0007; до этого `v3.10.2`), но
+**Суть:** панель запинена на `v3.12.0` (`modules/containers/3x-ui.nix:101`, с
+2026-12-02, ADR-0013; до этого `v3.11.0`, ещё раньше `v3.10.2`), но
 whitelist всё ещё содержит `ghcr.io/mhsanaei/3x-ui:latest`, а комментарий
 утверждает «панель frozen on :latest». Запись мёртвая; комментарий вводит в
 заблуждение. Отдельно: описание check #4 называет `mkServiceStorage`, тогда как
