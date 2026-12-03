@@ -1137,6 +1137,20 @@
       ],
       "description": "Решение владельца 2026-11-27 по ревью 2026-11-26: перенести точку данных всех сервисов с `/mnt/services` на `/var/lib/services`; вопрос прав (сейчас реально 0777 из-за `z /mnt/services 0777` в `configurations/server.nix:80`, перекрывающего `d … 0755` в `modules/server/default.nix:166`) откладывается до переноса. `/mnt` — для съёмных носителей, а `/mnt/services` — bind-mount `/home/$user/External/Services`, корень данных postgresql/gitea/nextcloud/immich/3x-ui и др. План: (1) сменить единственный источник `xlib.dirs.services-mnt-folder` в `lib/xlib/dirs.nix`; (2) обновить `mkBindMount` what/where в `configurations/server.nix`; (3) убрать/переписать tmpfiles-правила (`z 0777`, `d 0755`) и `xlib.dirs.services-nodes-folder` (панель 3x-ui, tape-rotation); (4) проверить `mkStorageGuard` (он смотрит на `server-home`, а не на services) и `RequiresMountsFor` у rsync; (5) миграция данных: остановить сервисы, `rsync -aHAX` на новый target, сверить размеры/чексуммы, `findmnt`, старт, `nixos-rebuild switch`; (6) otreca: `/mnt/services` там не bind-mount, данные 3x-ui/tape-rotation лежат на корневой ФС — перенести каталог и обновить `rsync-services-sync`. Приёмка: `findmnt /var/lib/services` — тот же источник; режим не 0777; все 12 guarded-сервисов и 3xui-domain-sync/reconfig стартуют; `nix build` для sapphira и otreca; `.ci/checks.sh --no-build`; данные до/после совпадают. Откат — вернуть старый bind-mount и путь в `dirs.nix`. Не трогать инварианты 2/11/19 (имена юнитов, guard в `unitConfig`, домен панели в БД).",
       "verified_at": "2026-11-27"
+    },
+    {
+      "id": "T66",
+      "title": "Мониторинг сервера (proposed): базовые метрики и алерты",
+      "type": "feature",
+      "status": "pending",
+      "origin": "user:direct 2026-12-03, решение по ревью 2026-11-29",
+      "depends_on": [],
+      "files": [],
+      "description": "Владелец 2026-12-03: «мониторинг сейчас не нужен, задача на будущее». Зафиксировано, чтобы не потерять пункт ревью, но НЕ реализуется: состав (node_exporter/prometheus/grafana или systemd-отчёты), пороги алертов и канал уведомлений выбирает владелец. Пока открыта — не начинать.",
+      "acceptance_criteria": [
+        "владелец выбрал состав и канал алертов",
+        "мониторинг не открывает новых слушателей на 0.0.0.0 без решения (см. ADR-0014)"
+      ]
     }
   ],
   "backlog_count": 37,
