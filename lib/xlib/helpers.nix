@@ -132,6 +132,11 @@ let
       uuid ? null,
       label ? null,
       options ? [ ],
+      # exFAT не хранит владельца: uid/gid задаются при монтировании и
+      # действуют на ВСЕ inode тома. Тому, который должен быть записываем
+      # сервисным пользователем (не владельцем консоли), нужен свой владелец.
+      ownerUid ? null,
+      ownerGid ? null,
     }:
     {
       "${path}" = {
@@ -139,8 +144,8 @@ let
         fsType = "exfat";
         options = [
           "nofail"
-          "uid=${toString uid}"
-          "gid=${toString gid}"
+          "uid=${toString (if ownerUid != null then ownerUid else uid)}"
+          "gid=${toString (if ownerGid != null then ownerGid else gid)}"
         ]
         ++ options;
       };
