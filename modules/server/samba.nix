@@ -45,18 +45,6 @@ in
           "force user" = "${xlib.device.username}";
           "force group" = "users";
         };
-        root = {
-          "path" = "/";
-          "browseable" = "yes";
-          "read only" = "no";
-          "valid users" = "${xlib.device.username}";
-          "guest ok" = "no";
-          "writable" = "yes";
-          #"create mask" = 0644;
-          #"directory mask" = 0644;
-          "force user" = "root";
-          "force group" = "root";
-        };
         "${xlib.device.username}" = {
           "path" = "${xlib.dirs.user-home}";
           "browseable" = "yes";

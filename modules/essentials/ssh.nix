@@ -25,7 +25,10 @@
       ];
       settings = {
         PasswordAuthentication = false;
-        PermitRootLogin = "yes";
+        # Только ключ: владелец 2026-12-03 — «Пароль запрещаем».
+        # PasswordAuthentication = false ниже остаётся; вместе это даёт
+        # «root только по ключу», без пароля и без запрета входа вовсе.
+        PermitRootLogin = "prohibit-password";
         UsePAM = true;
       };
     };

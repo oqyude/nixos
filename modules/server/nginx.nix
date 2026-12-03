@@ -449,11 +449,11 @@ in
       "pdf.private" = {
         forceSSL = false;
         enableACME = false;
+        # Слушателя на 0.0.0.0:80 здесь больше нет (решение владельца
+        # 2026-12-03): «голый IP» был единственным, что он давал. Доступ
+        # остаётся по LAN/Tailscale/localhost на 8446 и через vhost
+        # pdf.zeroq.su (fqdn "pdf" → тот же 8446, см. hosts выше).
         listen = [
-          {
-            addr = "0.0.0.0";
-            port = 80;
-          }
           {
             addr = xlib.net.hosts.sapphira.tailscale;
             port = 8446;
@@ -525,7 +525,9 @@ in
           </html>
         '';
         locations."/guest/" = {
-          proxyPass = "http://${server}:80";
+          # pdf.private больше не слушает порт 80 (см. vhost выше): апстрим —
+          # тот же vhost на 127.0.0.1:8446.
+          proxyPass = "http://127.0.0.1:8446";
           proxyWebsockets = true;
         };
       };

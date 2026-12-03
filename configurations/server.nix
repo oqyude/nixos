@@ -3,6 +3,7 @@
 # The host record lives in configurations/default.nix; this file is only the
 # module body. `xlib` (identity, dirs, helpers) arrives as a module argument.
 {
+  config,
   lib,
   pkgs,
   xlib,
@@ -59,6 +60,14 @@
         "noauto"
         "x-systemd.automount"
       ];
+      # Владелец тома — postgres: с 2026-12-03 на этот диск пишутся дампы
+      # `postgresqlBackup` (modules/server/postgresql.nix), а сервис работает
+      # под пользователем postgres и на exFAT не может писать в каталоги,
+      # принадлежащие uid=1000 (права там задаются только при монтировании).
+      # Проверено на тестовом exFAT-образе: при uid/gid=postgres юнит создаёт
+      # каталог и пишет дамп; при uid=1000 — EACCES.
+      ownerUid = config.users.users.postgres.uid;
+      ownerGid = config.users.groups.postgres.gid;
     })
     // (xlib.helpers.mkExfatMount {
       path = xlib.dirs.mobile-drive;

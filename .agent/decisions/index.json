@@ -1,6 +1,6 @@
 {
   "version": "3.0.0",
-  "updated_at": "2026-12-02",
+  "updated_at": "2026-12-03",
   "decisions": [
     {
       "id": "0001",
@@ -268,6 +268,22 @@
       "resolution": "image = ghcr.io/mhsanaei/3x-ui:v3.12.0 (явный тег; :latest остаётся запрещён, R1.5). Бандл — Xray-core 26.11.9 (та же ветка ≥ 26.9.8 ⇒ REALITY по-прежнему требует fp ∈ {chrome,firefox,safari} и minClientVer = 1.0.0, R1.16). Оба блокера апстрима проверены и не применимы: в шаблонах нет нешифрованных VLESS/Trojan аутбаундов в CGNAT/198.18.0.0/15 и нет секций geodata. Автоматические миграции: замена ключа сессии (все админы разлогиниваются один раз), перезапись freedom final-правил, слияние групп клиентов; миграции БД необратимы ⇒ бэкап тома db/ снят до первого старта (sapphira: /home/oqyude/External/Services/nodes/sapphira/3x-ui/db/; otreca: /mnt/services/nodes/otreca/3x-ui/db/). Версия ядра остаётся состоянием БД панели (R1.8): если после старта панель держит 26.10.21 — выбрать 26.11.9 + restartXrayService (R1.18).",
       "moot_unless": "Апстрим отзывает бандл 26.11.9 либо ядро перестаёт жить в БД панели.",
       "resolved_at": "2026-12-02"
+    },
+    {
+      "id": "0014",
+      "title": "Решения владельца по ревью 2026-11-29: шара root, PermitRootLogin, pdf.private, дампы PostgreSQL",
+      "status": "accepted",
+      "date": "2026-12-03",
+      "file": ".agent/decisions/0014-review-2026-11-29-decisions.md",
+      "tags": [
+        "samba",
+        "ssh",
+        "nginx",
+        "postgresql",
+        "backups",
+        "security",
+        "review-2026-11-29"
+      ]
     }
   ],
   "proposals": [
