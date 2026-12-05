@@ -102,7 +102,9 @@
   programs = {
     dconf.enable = true;
     gamemode.enable = true;
-    steam.enable = true;
+    # Steam убран 2026-12-05 (слово владельца: «на NixOS не нужен»):
+    # данные удалены, пакеты уходят из стора при следующем GC.
+    # steam.enable = true;
     xwayland.enable = true;
   };
   # environment = {
