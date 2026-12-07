@@ -95,6 +95,10 @@
   # Значения те же, что и у systemd в logind.conf.
   services.logind.settings.Login = {
     HandleLidSwitch = "ignore";
+    # 2026-12-07: ноутбук всегда на сети (ADP1) — закрытие крышки не должно ни
+    # усыплять, ни выключать. Явно, не полагаясь на наследование значения от
+    # HandleLidSwitch (systemd >= 256 наследует, но это неочевидно при чтении).
+    HandleLidSwitchExternalPower = "ignore";
     HandleLidSwitchDocked = "ignore";
   };
 
