@@ -102,6 +102,57 @@
     HandleLidSwitchDocked = "ignore";
   };
 
+  # 2026-12-07, слово владельца: ручной выключатель панели. Почему именно так:
+  # в этом сеансе DPMS недоступен ни через sysfs (`/sys/class/drm/*/dpms` отдаёт
+  # EACCES даже root, потому что DRM-master у KWin), ни через kscreen-doctor
+  # (в 6.8.3 опции --dpms нет вовсе). Работает единственный путь — собственный
+  # idle-таймер powerdevil: юнит на пару секунд опускает его до 1 c, просит
+  # перечитать конфигурацию, и панель гаснет; таймер возвращается к прежнему
+  # значению, а экран остаётся выключенным до первого ввода (проверено
+  # 2026-12-07: reparseConfiguration не зажигает панель обратно).
+  #
+  # Запуск (руками, когда нужно):  systemctl --user start dpms-off
+  systemd.user.services.dpms-off = {
+    description = "Погасить панель до первого ввода (DPMS через idle-таймер powerdevil)";
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = false;
+      ExecStart = "${pkgs.writeShellScript "dpms-off" ''
+        set -eu
+        # Юнит поднимается без профиля логина: бинарники KDE живут в системном.
+        PATH="/run/current-system/sw/bin:$PATH"; export PATH
+        [ -n "''${DBUS_SESSION_BUS_ADDRESS:-}" ] || export DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$(id -u)/bus"
+
+        reparse() {
+          busctl --user call org.kde.Solid.PowerManagement \
+            /org/kde/Solid/PowerManagement \
+            org.kde.Solid.PowerManagement reparseConfiguration >/dev/null
+        }
+
+        # Прежние значения, чтобы вернуть ровно их (а не выдуманные 120 c).
+        ac=$(kreadconfig6 --file powerdevilrc --group AC --group Display --key TurnOffDisplayIdleTimeoutSec || true)
+        bat=$(kreadconfig6 --file powerdevilrc --group Battery --group Display --key TurnOffDisplayIdleTimeoutSec || true)
+        ac="''${ac:--1}"; bat="''${bat:--1}"
+
+        set_timeout() {
+          for g in AC Battery; do
+            kwriteconfig6 --file powerdevilrc --group "$g" --group Display \
+              --key TurnOffDisplayWhenIdle --type bool true
+            kwriteconfig6 --file powerdevilrc --group "$g" --group Display \
+              --key TurnOffDisplayIdleTimeoutSec --type int "$1"
+          done
+          reparse
+        }
+
+        set_timeout 1     # панель гаснет на ближайшем простое (>1 c)
+        sleep 5
+        kwriteconfig6 --file powerdevilrc --group AC --group Display --key TurnOffDisplayIdleTimeoutSec --type int "$ac"
+        kwriteconfig6 --file powerdevilrc --group Battery --group Display --key TurnOffDisplayIdleTimeoutSec --type int "$bat"
+        reparse
+      ''}";
+    };
+  };
+
   system.stateVersion = "26.05";
 
   # Measured 2026-11-11: swap has to be declared here at all — the 6 GiB
