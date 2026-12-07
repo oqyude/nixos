@@ -120,12 +120,22 @@ in
   # DynamicUser gitea-runner (uid 973) can mkdir directly without any
   # tmpfiles setup. We still add a tmpfiles rule for /tmp/gitea-runner-work
   # so successive deployments don't briefly see an empty target.
-  systemd.tmpfiles.rules = xlib.helpers.mkTmpDirs {
-    dir = "/tmp/gitea-runner-work";
-    mode = "1777"; # sticky so different runner invocations don't clobber
-    user = "root";
-    group = "root";
-  };
+  systemd.tmpfiles.rules =
+    xlib.helpers.mkTmpDirs {
+      dir = "/tmp/gitea-runner-work";
+      mode = "1777"; # sticky so different runner invocations don't clobber
+      user = "root";
+      group = "root";
+    }
+    # 2026-12-07: настоящий каталог, который BindPaths подкладывает вместо
+    # workdir в приватном tmpfs (см. serviceConfig ниже). 1777 — прогоны
+    # идут под DynamicUser, чей uid меняется от запуска к запуску.
+    ++ xlib.helpers.mkTmpDirs {
+      dir = "/var/lib/gitea-runner-work";
+      mode = "1777";
+      user = "root";
+      group = "root";
+    };
 
   # ----- Service unit overrides -------------------------------------------
   # THE ATTRIBUTE NAME BELOW IS NOT COSMETIC — read before touching it.
@@ -207,10 +217,16 @@ in
       # 2026-12-07 (слово владельца: «внеси фикс и пересобери»). Приватный
       # /tmp этого юнита — tmpfs на 577 МиБ (замер: nsenter -t <pid> -m
       # df -h /tmp -> tmpfs 577M 100%), меньше одного прогона winos, и размер
-      # не настраивается. Поэтому workdir уходит на настоящий /tmp корневой ФС
-      # (16 ГБ свободно), а изоляция остаётся на DynamicUser +
-      # ProtectSystem=strict.
-      PrivateTmp = lib.mkForce false;
+      # не настраивается.
+      #
+      # `PrivateTmp = false` здесь НЕ РАБОТАЕТ: `DynamicUser=true` подразумевает
+      # PrivateTmp=yes, и systemd 262 держит подразумеваемое значение. Проверено
+      # 2026-12-07 после пересборки: в отрендеренном юните `PrivateTmp=false`,
+      # а в рантайме `systemctl show -p PrivateTmp` отвечает `yes` и /tmp —
+      # tmpfs 590M mode=700. Поэтому не «уводим workdir с tmpfs», а
+      # ПОДКЛАДЫВАЕМ под него настоящий каталог корневой ФС (16 ГБ свободно):
+      # tmpfs остаётся для всего остального, а прогоны пишут на диск.
+      BindPaths = [ "/var/lib/gitea-runner-work:/tmp/gitea-runner-work" ];
     };
   };
 
