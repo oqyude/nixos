@@ -135,6 +135,14 @@ in
       mode = "1777";
       user = "root";
       group = "root";
+    }
+    # 2026-12-07: кэш тулчейна CI (JDK + Android SDK). Реальный каталог на
+    # корневой ФС, чтобы не упираться в 577 МиБ приватного /var/tmp.
+    ++ xlib.helpers.mkTmpDirs {
+      dir = "/var/lib/gitea-runner-cache";
+      mode = "1777";
+      user = "root";
+      group = "root";
     };
 
   # ----- Service unit overrides -------------------------------------------
@@ -226,7 +234,15 @@ in
       # tmpfs 590M mode=700. Поэтому не «уводим workdir с tmpfs», а
       # ПОДКЛАДЫВАЕМ под него настоящий каталог корневой ФС (16 ГБ свободно):
       # tmpfs остаётся для всего остального, а прогоны пишут на диск.
-      BindPaths = [ "/var/lib/gitea-runner-work:/tmp/gitea-runner-work" ];
+      # 2026-12-07, второй урок того же дня: PrivateTmp делает приватными И /tmp,
+      # И /var/tmp — оба tmpfs по ~577 МиБ. Workflow качает туда JDK + Android SDK
+      # (сотни МБ) и получает `curl: (23) Failure writing output` / ENOSPC при
+      # 16 ГБ свободных на диске. Поэтому кэш тулчейна тоже получает реальный
+      # каталог: CI_ROOT=/var/tmp/ci-cache в workflow'ах.
+      BindPaths = [
+        "/var/lib/gitea-runner-work:/tmp/gitea-runner-work"
+        "/var/lib/gitea-runner-cache:/var/tmp/ci-cache"
+      ];
     };
   };
 
