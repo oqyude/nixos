@@ -60,8 +60,12 @@ in
       runner = {
         capacity = 1; # sequential on 2-core host
         timeout = "2h";
-        workdir_cleanup_age = "48h";
-        idle_cleanup_interval = "20m";
+        # 2026-12-07: было 48h. Держать двое суток каталоги прогонов по
+        # несколько сотен МБ (winos качает kvrt/zapret/happ) — это и есть то,
+        # что заполнило workdir и не дало раннеру опомниться. Живой случай:
+        # 12 часов простоя CI при живой службе, 18 прогонов в очереди.
+        workdir_cleanup_age = "6h";
+        idle_cleanup_interval = "5m";
       };
 
       # Localhost-only. Co-resident processes can still reach it; scrape
@@ -71,24 +75,28 @@ in
         addr = "127.0.0.1:9101";
       };
 
-      # Workspace in /tmp is tmpfs (size = ~50% of RAM ≈ 2.8 GiB
-      # on sapphira), so the default 4 GB threshold would always trip.
-      # 256 MiB is plenty for smoke-test workflows and still trips
-      # meaningfully if tmpfs truly fills.
+      # 2026-12-07: замерено на sapphira, а не предположено. Приватный /tmp
+      # этого юнита (PrivateTmp) — 577 МиБ, а не «~50% RAM ≈ 2,8 ГиБ», как
+      # здесь было написано. Один прогон winos качает больше (kvrt +
+      # zapretcontrol + happ + incy-desktop), workdir упирался в 100%, и
+      # порог 256 МиБ срабатывал по факту («2 MiB available»).
+      # 1 ГиБ — место под один крупный прогон плюс запас; настоящее заполнение
+      # он всё ещё ловит. Сам workdir больше не живёт на tmpfs (см. ниже).
       health_check = {
         enabled = true;
-        min_free_disk_space_mb = 256;
+        min_free_disk_space_mb = 1024;
         interval = "5m";
         timeout = "30s";
       };
 
-      # Workspace in /tmp (tmpfs). Same approach as GH Actions runners —
-      # ephemeral, always writable by the runner's UID. Avoids racing with
-      # the StateDirectory symlink (private/gitea-runner at mode 700) and
-      # the bind-mount from /mnt/services that gets RO during activations.
-      #
-      # /tmp is tmpfs on NixOS, ~50% of RAM. health_check.min_free_disk_space_mb
-      # below this matches reality (sapphira has only ~2.8 GiB tmpfs total).
+      # Workspace: /tmp/gitea-runner-work — но на РЕАЛЬНОМ /tmp корневой ФС,
+      # а не на приватном tmpfs юнита: PrivateTmp выключен ниже (2026-12-07).
+      # Пока workdir жил в 577 МиБ tmpfs, прогон winos его переполнял,
+      # health_check выключал опрос задач, а файлы, из-за которых он сработал,
+      # лежали 48h — восстановиться сам раннер не мог. Процесс при этом
+      # оставался жив, поэтому Restart=on-failure не звался.
+      # Прежний довод жить на tmpfs (эфемерность, права DynamicUser) не стоит
+      # 12-часового простоя: корневой ФС здесь 55 ГБ, cleanup — 6h.
       host.workdir_parent = "/tmp/gitea-runner-work";
 
       # Defence in depth even though host labels never pull images.
@@ -196,6 +204,13 @@ in
     # journal at 2s intervals. Restart itself is left to upstream.
     serviceConfig = {
       RestartSec = lib.mkForce "30s";
+      # 2026-12-07 (слово владельца: «внеси фикс и пересобери»). Приватный
+      # /tmp этого юнита — tmpfs на 577 МиБ (замер: nsenter -t <pid> -m
+      # df -h /tmp -> tmpfs 577M 100%), меньше одного прогона winos, и размер
+      # не настраивается. Поэтому workdir уходит на настоящий /tmp корневой ФС
+      # (16 ГБ свободно), а изоляция остаётся на DynamicUser +
+      # ProtectSystem=strict.
+      PrivateTmp = lib.mkForce false;
     };
   };
 
