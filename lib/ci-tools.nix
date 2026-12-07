@@ -33,6 +33,15 @@ with pkgs;
   # ("for dep in curl jq") and calls it a dozen times.
   jq
 
+  # 2026-12-07: модули KernelSU Next (oqyude/droidos-adb-lan) собираются в zip
+  # и ПРОВЕРЯЮТ свой архив: `zipinfo -l` и `unzip -l`. Без этих пакетов job
+  # падал на `zipinfo: command not found`, а build.sh объявлял уже собранный
+  # архив битым ("is missing module.prop") — то есть врал про причину. Права
+  # внутри zip — единственный барьер от exit 126 на устройстве, поэтому
+  # проверку не «чинить» удалением.
+  zip
+  unzip
+
   # scripts/update-kvrt.ps1 in oqyude/winos runs under pwsh; the runner has
   # no PowerShell otherwise, and `nix-shell -p powershell` is not a fallback
   # here: the nix registry on sapphira is empty, so -p cannot resolve nixpkgs.
