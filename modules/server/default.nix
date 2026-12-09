@@ -55,6 +55,7 @@
     # ./uptime-kuma.nix
     ./engipy-frontend.nix
     ./engipy-backend.nix
+    ./engipy-preview.nix
     # T16: 15 modules archived to ../../archive/{server-modules,containers}/
     # (12 in archive/server-modules/, 3 in archive/containers/).
     # This import list carries zero commented-out entries.

@@ -186,6 +186,14 @@
   # engipy frontend on sapphira: nginx vhost + Authelia forward-auth +
   # tmpfiles для /var/lib/engipy/web. Backend крутится на rydiwo
   # (см. configurations/mini-laptop.nix).
+  # engipy preview: выделенная машина (Ubuntu + nginx + uvicorn, 89.169.145.120).
+  # sapphira только проксирует и проверяет вход через Authelia — ни статики,
+  # ни бэкенда здесь нет. Доступ — тот же *.zeroq.su-вход, что у engipy.zeroq.su.
+  host.engipy-preview = {
+    enable = true;
+    upstream = "89.169.145.120";
+  };
+
   host.engipy-frontend = {
     enable = true;
     # По умолчанию — LAN-адрес rydiwo из реестра флота (lib/xlib/net.nix).
