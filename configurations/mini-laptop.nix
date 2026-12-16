@@ -193,8 +193,10 @@
   # (e.g. for a long unattended test run). See `modules/options.nix`
   # (options.pxe-infra.*) for the full option surface and
   # `modules/pxe-infra/` for the implementation.
+  # 2026-12-16: pxe-infra-automation заморожен (слово владельца) — стек выключен,
+  # артефакты сняты. Включить обратно: enable = true + nixos-rebuild switch.
   pxe-infra = {
-    enable = true;
+    enable = false;
     bridge = {
       address = "10.66.0.1";
       prefixLength = 24;
