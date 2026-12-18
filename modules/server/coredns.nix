@@ -40,7 +40,6 @@ in
               ${xlib.net.hosts.sapphira.lan} ${fqdn "syncthing"}
               ${xlib.net.hosts.sapphira.lan} ${fqdn "talk"}
               ${xlib.net.hosts.sapphira.lan} ${fqdn "turn"}
-              ${xlib.net.hosts.sapphira.lan} ${fqdn "vtimeline"}
               fallthrough
           }
           cache 300
