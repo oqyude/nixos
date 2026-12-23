@@ -14,8 +14,8 @@
 #   #2  nix flake check (all outputs evaluate)
 #   #7  secrets/ files match .sops.yaml path_regex
 #   #1  no `:latest` in container images (whitelist: tape-rotation only;
-#       3x-ui is pinned to v3.12.0 since 2026-12-02 (was v3.11.0 since
-#       2026-10-25, v3.10.2 before that, R1.5/ADR-0013)
+#       3x-ui is pinned to v3.13.0 since 2026-12-23 (was v3.12.0 since
+#       2026-12-02, v3.11.0 since 2026-10-25, v3.10.2 before that, R1.5/ADR-0015)
 #   #8  every import reference resolves (no dangling imports) — added 2026-10-24
 #   #9  .agent JSON artefacts validate against their schemas — added 2026-10-25
 #   #10 CoreDNS records and nginx vhosts agree — added 2026-11-15
@@ -58,8 +58,9 @@ cd "$REPO_ROOT"
 LATEST_ALLOWLIST=(
   # tape-rotation: data on External (storage-guarded); manual updates.
   # The 3x-ui panel used to be whitelisted here as "frozen on :latest".
-  # It is pinned to ghcr.io/mhsanaei/3x-ui:v3.12.0 since 2026-12-02 (R1.5,
-  # ADR-0013; was v3.11.0 from 2026-10-25, v3.10.2 from 2026-10-20),
+  # It is pinned to ghcr.io/mhsanaei/3x-ui:v3.13.0 since 2026-12-23 (R1.5,
+  # ADR-0015; was v3.12.0 from 2026-12-02, v3.11.0 from 2026-10-25,
+  # v3.10.2 from 2026-10-20),
   # so a `:latest` for it must now fail this check instead of being allowed.
   "docker.io/elizaroveugene/taperotation-backend:latest"
   "docker.io/elizaroveugene/taperotation-frontend:latest"

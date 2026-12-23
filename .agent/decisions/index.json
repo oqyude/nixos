@@ -1,6 +1,6 @@
 {
   "version": "3.0.0",
-  "updated_at": "2026-12-03",
+  "updated_at": "2026-12-23",
   "decisions": [
     {
       "id": "0001",
@@ -284,6 +284,28 @@
         "security",
         "review-2026-11-29"
       ]
+    },
+    {
+      "id": "0015",
+      "title": "3x-ui — пин v3.12.0 → v3.13.0 (ядро 26.11.9 → 26.12.22)",
+      "status": "accepted",
+      "date": "2026-12-23",
+      "file": ".agent/decisions/0015-3x-ui-3.13.0.md",
+      "tags": [
+        "3x-ui",
+        "xray",
+        "reality",
+        "image-pin",
+        "db-migration",
+        "invariant",
+        "R1.5",
+        "R1.8",
+        "R1.16",
+        "R1.18"
+      ],
+      "resolution": "image = ghcr.io/mhsanaei/3x-ui:v3.13.0 (явный тег; :latest остаётся запрещён, R1.5). Бандл — Xray-core 26.12.22 (та же ветка ≥ 26.9.8 ⇒ REALITY по-прежнему требует fp ∈ {chrome,firefox,safari} и minClientVer = 1.0.0, R1.16). Блокеры апстрима проверены и не применимы: XDRIVE/xmc не используются, в JSON-подписках только VLESS (Trojan/Shadowsocks нет), региональные geo-базы RU/IR не нужны (в образе остались geoip.dat/geosite.dat), БД — SQLite (не PostgreSQL).",
+      "moot_unless": "Апстрим отзывает бандл 26.12.22 либо ядро перестаёт жить в БД панели.",
+      "resolved_at": "2026-12-23"
     }
   ],
   "proposals": [

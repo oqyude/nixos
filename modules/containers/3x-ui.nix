@@ -98,7 +98,19 @@ in
           # blackhole и masque), (2) секции geodata в шаблонах нет вовсе.
           # Первый старт **необратимо** мигрирует БД панели и разлогинивает
           # админов ⇒ бэкап `db/` снят до старта на обоих хостах (ADR-0013).
-          image = "ghcr.io/mhsanaei/3x-ui:v3.12.0";
+          #
+          # 2026-12-23: `v3.12.0` → `v3.13.0` (ADR-0015). Бандл — Xray-core
+          # **26.12.22**: та же ветка ≥ 26.9.8 ⇒ REALITY по-прежнему требует
+          # `fp` ∈ {chrome,firefox,safari} и `minClientVer = 1.0.0` (R1.16).
+          # Блокеры апстрима проверены и не применимы: (1) XDRIVE/`xmc` не
+          # используются (инбаунды tcp/xhttp, аутбаунды freedom/blackhole/masque),
+          # (2) в JSON-подписках только VLESS-инбаунды, Trojan/Shadowsocks нет,
+          # (3) региональные geo-базы (RU/IR) не нужны — в образе остались
+          # `geoip.dat`/`geosite.dat`, шаблоны ссылаются только на них; (4) БД —
+          # SQLite, не PostgreSQL. Первый старт может однократно мигрировать БД
+          # (ошибка в шаге останавливает панель) ⇒ бэкап `db/` снят до старта на
+          # обоих хостах (ADR-0015).
+          image = "ghcr.io/mhsanaei/3x-ui:v3.13.0";
           environment = {
             "XRAY_VMESS_AEAD_FORCED" = "false";
             "XUI_ENABLE_FAIL2BAN" = "true";

@@ -238,8 +238,8 @@ Read-only аудит репозитория на техдолг: 233 tracked-ф�
    (реструктуризация / дрейф / мусор / хрупкость), риск, польза, «можно
    сразу или нужна страховка».
 3. **Сняты протухшие утверждения** в этом файле: `3x-ui` запинена (с
-   2026-12-02 — `v3.12.0`/ядро 26.11.9, ADR-0013; до этого `v3.11.0`,
-   ADR-0007; не `:latest`), T18/gitea-runner закоммичен, ADR-0003 и
+   2026-12-23 — `v3.13.0`/ядро 26.12.22, ADR-0015; до этого `v3.12.0`/26.11.9
+   с 2026-12-02, ADR-0013; не `:latest`), T18/gitea-runner закоммичен, ADR-0003 и
    ADR-0005/0006 в таблице решений, тестовый статус, счётчик
    `192.168.1.20` = 42, ссылка `nginx.nix:253` → `:378`.
 
@@ -321,7 +321,7 @@ secrets/         → sops, один age-ключ
 | `modules/server/postgresql.nix` | existing | PostgreSQL + `mkStorageGuard` (`lib/xlib/helpers.nix`, фрагмент `unitConfig`; гвард жив с 2026-10-25) |
 | `modules/server/gitea-runner.nix` | existing | Gitea Actions host-runner на sapphira. **См. ADR-0004**: имя юнита экранировано `escapeSystemdPath`; переопределять только по байт-в-байт совпадающему ключу |
 | `modules/server/systemd.nix` | existing | rsync oneshots с `requiresMountsFor` |
-| `modules/containers/3x-ui.nix` | pinned | Панель запинена на `v3.12.0` (`modules/containers/3x-ui.nix:101`, ADR-0013; бандл ядра 26.11.9; до этого `v3.11.0`/26.10.21). Ядро Xray — состояние панели, различается по хостам (R1.5, R1.8) |
+| `modules/containers/3x-ui.nix` | pinned | Панель запинена на `v3.13.0` (`modules/containers/3x-ui.nix:113`, ADR-0015; бандл ядра 26.12.22; до этого `v3.12.0`/26.11.9, ADR-0013; `v3.11.0`/26.10.21). Ядро Xray — состояние панели, различается по хостам (R1.5, R1.8) |
 | `home/<type>.nix` | existing | Per-type home-manager |
 | `home/modules/opencode.nix` | existing | OpenCode CLI + systemd user (см. R2) |
 | `deploy/default.nix` | existing | deploy-rs: sapphira, otreca, rydiwo |
