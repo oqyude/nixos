@@ -17,7 +17,12 @@ let
       charset-normalizer
       colorama
       confuse
-      discogs-client
+      # 2026-12-27: pythonMetadataCheckPhase (nixpkgs cdaea047fcab) требует, чтобы
+      # pname совпадал с именем distribution в METADATA. У discogs-client 2.10
+      # distribution называется python3-discogs-client, поэтому проверка падает;
+      # импорт при этом работает (pythonImportsCheck проходил). Как в nixpkgs для
+      # таких пакетов — отключаем проверку метаданных на этом пакете.
+      (discogs-client.overridePythonAttrs (_: { dontCheckPythonMetadata = true; }))
       filetype
       h11
       httpcore
