@@ -7,7 +7,19 @@
   ...
 }:
 let
-  beetsEnv = pkgs.python314.withPackages (
+  # 2026-12-27: pythonMetadataCheckPhase (nixpkgs cdaea047fcab, после flake update)
+  # требует, чтобы pname совпадал с именем distribution в METADATA. У
+  # discogs-client 2.10 distribution называется python3-discogs-client, поэтому
+  # проверка падает. Правим пакет в наборе интерпретатора, а не только в списке
+  # ниже: от discogs-client зависит и сам beets из nixpkgs.
+  python = pkgs.python314.override {
+    packageOverrides = _: ps: {
+      discogs-client = ps.discogs-client.overridePythonAttrs (_: {
+        dontCheckPythonMetadata = true;
+      });
+    };
+  };
+  beetsEnv = python.withPackages (
     ps: with ps; [
       anyio
       beautifulsoup4
@@ -17,12 +29,7 @@ let
       charset-normalizer
       colorama
       confuse
-      # 2026-12-27: pythonMetadataCheckPhase (nixpkgs cdaea047fcab) требует, чтобы
-      # pname совпадал с именем distribution в METADATA. У discogs-client 2.10
-      # distribution называется python3-discogs-client, поэтому проверка падает;
-      # импорт при этом работает (pythonImportsCheck проходил). Как в nixpkgs для
-      # таких пакетов — отключаем проверку метаданных на этом пакете.
-      (discogs-client.overridePythonAttrs (_: { dontCheckPythonMetadata = true; }))
+      discogs-client
       filetype
       h11
       httpcore
