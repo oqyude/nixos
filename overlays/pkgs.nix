@@ -51,6 +51,14 @@ self: super: {
       };
     });
 
+  # onlyoffice (nixpkgs cdaea047fcab): x2t/doctrenderer собирается против V8 из
+  # nodejs-slim. В пине default nodejs-slim поднят 24 -> 26, а V8 26 убрал
+  # v8::Context::GetIsolate — js_internal/v8/inspector/utils.cpp не компилируется.
+  # Для x2t (и только для него) остаётся nodejs-slim_24; остальное — как есть.
+  onlyoffice-documentserver = super.onlyoffice-documentserver.override {
+    callPackage = fn: args: super.callPackage fn (args // { nodejs-slim = super.nodejs-slim_24; });
+  };
+
   # brave: в пине nixpkgs e713fda (2026-11-29) пакет снова на месте
   # (1.100.59), поэтому master-оверрайд не нужен. 2026-12-02 вход
   # `nixpkgs-master` удалён из flake.nix целиком (R1.5).
