@@ -4,6 +4,13 @@
     # nixpkgs
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 
+    # onlyoffice (2026-12-28): в пине cdaea047fcab onlyoffice-documentserver
+    # не собирается — default nodejs-slim поднят 24 -> 26, а V8 26 убрал
+    # v8::Context::GetIsolate. Здесь прежний пин nixpkgs (23bf3288, gen 893):
+    # его onlyoffice-documentserver уже собран в store. Используется только
+    # в modules/server/onlyoffice.nix. Убрать, когда nixpkgs починит сборку.
+    nixpkgs-previous.url = "github:NixOS/nixpkgs/23bf3288d87fd6d46b0f2ef6e7050b770839f5d6";
+
     # fresh-editor 0.5.4 в текущем пине nixpkgs (f4a03c0) не собирается:
     # cargo-setup-hook безусловно ставит RUSTONIG_SYSTEM_LIBONIG=1, а пакет
     # не тянет oniguruma -> onig_sys падает на pkg-config. В master на
