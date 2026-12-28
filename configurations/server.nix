@@ -201,6 +201,11 @@
     backendHost = xlib.net.hosts.rydiwo.lan;
   };
 
+  # Курсовая «Приложение для учёта посещаемости занятий»: Fastify на
+  # 127.0.0.1:3010 + статика Vite + nginx webapp.zeroq.su за Authelia
+  # (см. modules/server/webapp.nix, postgresql.nix).
+  host.webapp.enable = true;
+
   system = {
     stateVersion = "25.05";
   };

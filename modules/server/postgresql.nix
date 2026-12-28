@@ -19,6 +19,26 @@ in
     postgresql = {
       enable = true;
       package = pkgs.postgresql_17;
+
+      # Курсовая webapp (modules/server/webapp.nix): отдельная роль и БД
+      # `webapp`; сервис под системным пользователем webapp ходит по
+      # peer через сокет (без пароля).
+      ensureDatabases = [ "webapp" ];
+      ensureUsers = [
+        {
+          name = "webapp";
+          ensureDBOwnership = true;
+        }
+      ];
+      # Разработка идёт под oqyude: разрешаем ему подключаться как webapp
+      # (peer map). Продовый сервис (системный пользователь webapp) идёт
+      # по дефолтному peer.
+      authentication = ''
+        local webapp oqyude peer map=webapp-oqyude
+      '';
+      identMap = ''
+        webapp-oqyude oqyude webapp
+      '';
     };
     # Дампы — на архивный диск, рядом с rsync-зеркалом (решение владельца
     # 2026-12-03: «через postgresql бэкапы как дополнительная мера, на этот
