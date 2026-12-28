@@ -5,6 +5,7 @@
 self: super: {
   rovr = inputs.self.packages.x86_64-linux.rovr;
   pcbu-desktop = inputs.self.packages.x86_64-linux.pcbu-desktop;
+  opencode-official = inputs.self.packages.x86_64-linux.opencode-official;
 
   # fresh-editor 0.5.4 (nixpkgs f4a03c0) не собирается: cargo-setup-hook
   # безусловно экспортирует RUSTONIG_SYSTEM_LIBONIG=1, а пакет не тянет

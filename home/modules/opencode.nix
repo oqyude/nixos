@@ -60,12 +60,12 @@
   ...
 }:
 let
-  # 2026-11-09: пакет берётся из обычного nixpkgs (nixos-unstable), а не из
-  # `nixpkgs-master` — решение владельца «пусть будет дефолтно».
-  # 2026-12-02: вход `nixpkgs-master` удалён из flake.nix целиком, поэтому
-  # версия opencode = версия пина nixpkgs (e713fda, 2026-11-29 → opencode
-  # 2.4.1). Обновляется только через `nix flake update nixpkgs`.
-  opencodeV2 = pkgs.opencode;
+  # 2026-12-28: пакет — официальный релизный бинарь `pkgs.opencode-official`
+  # (pkgs/opencode-official). Причина: nixpkgs собирает opencode с
+  # `--skip-web-ui`, и `opencode serve` отдаёт 404 на `/` — Rune Web UI не
+  # вшит; официальный release v2.6.7 вшивает её. Версия та же, что в пине
+  # nixpkgs. Убрать, когда nixpkgs начнёт собирать web-ui.
+  opencodeV2 = pkgs.opencode-official;
 
   # Plugin spec. Pinned exactly (no @latest): v2 auto-updates only unpinned
   # specs, and the workstation is pinned to the same version.

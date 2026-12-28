@@ -12,5 +12,6 @@ in
   packages.${system} = {
     rovr = pkgs.callPackage ./rovr { };
     pcbu-desktop = pkgs.callPackage ./pcbu-desktop { };
+    opencode-official = pkgs.callPackage ./opencode-official { };
   };
 }
