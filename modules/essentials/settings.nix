@@ -45,6 +45,20 @@
     };
   };
 
+  # Nix/libcurl уважают HTTPS_PROXY + NO_PROXY: через прокси идёт только
+  # то, что не перечислено в NO_PROXY (nix-community.cachix.org), а кеши
+  # и зеркала (nix-cache.zeroq.su, cache.nixos.org, cache.nixos.kz,
+  # mirror.yandex.ru) — напрямую. Без прокси cachix висит по таймауту
+  # (проверено 2026-12-28: direct — >15 с на nar, via proxy — 2.25 МБ/с).
+  systemd.services.nix-daemon.environment = {
+    HTTP_PROXY = "http://127.0.0.1:${toString xlib.net.ports.httpProxy}";
+    HTTPS_PROXY = "http://127.0.0.1:${toString xlib.net.ports.httpProxy}";
+    http_proxy = "http://127.0.0.1:${toString xlib.net.ports.httpProxy}";
+    https_proxy = "http://127.0.0.1:${toString xlib.net.ports.httpProxy}";
+    NO_PROXY = "localhost,127.0.0.1,::1,10.88.0.0/16,10.89.0.0/24,192.168.1.0/24,100.64.0.0/10,.local,.${xlib.net.domains.public},cache.nixos.org,cache.nixos.kz,mirror.yandex.ru";
+    no_proxy = "localhost,127.0.0.1,::1,10.88.0.0/16,10.89.0.0/24,192.168.1.0/24,100.64.0.0/10,.local,.${xlib.net.domains.public},cache.nixos.org,cache.nixos.kz,mirror.yandex.ru";
+  };
+
   nixpkgs = {
     flake = {
       setFlakeRegistry = false;
