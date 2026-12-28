@@ -20,36 +20,20 @@ self: super: {
   # (nixpkgs-fresh) этой зависимости нет. Убрать вместе с fresh-editor.
   mcat = inputs.nixpkgs-fresh.legacyPackages.${super.stdenv.hostPlatform.system}.mcat;
 
-  # python3.14 (nixpkgs cdaea047fcab, после flake update): flask-principal 0.5.0
-  # не собирается с flit-core 4.2 — в его pyproject.toml author вместо
-  # PEP 621 authors и requires = ["flit_core<4"]. В nixpkgs master это
-  # уже исправлено postPatch (pkgs/development/python-modules/flask-principal).
-  # Без правки не собирается calibre-web (зависит от flask-principal).
-  # Убрать, когда пин nixpkgs получит исправление.
   # python3.14 (nixpkgs cdaea047fcab): doc-вывод (python3.14-3.14.11-doc)
   # падает в sphinx 9.2 — search_scorer.js ищется по относительному пути
   # (NixOS/nixpkgs#607229). В master исправлено preBuildSphinx в сборке
-  # доков; переносим сюда. flask-principal ниже — та же серия поломок
-  # python3.14 после flake update.
-  python314 =
-    let
-      py = super.python314.override {
-        packageOverrides = _: ps: {
-          flask-principal = ps.flask-principal.overridePythonAttrs (old: {
-            postPatch = (old.postPatch or "") + ''
-              substituteInPlace pyproject.toml --replace-fail 'author = [{ name = "Ali Afshar" }]' 'authors = [{ name = "Ali Afshar" }]' --replace-fail 'requires = ["flit_core<4"]' 'requires = ["flit_core"]'
-            '';
-          });
-        };
-      };
-    in
-    py.overrideAttrs (old: {
-      passthru = (old.passthru or { }) // {
-        doc = old.passthru.doc.overrideAttrs (_: {
-          preBuildSphinx = if py.pythonAtLeast "3.14" then "ln -s Doc/tools tools" else null;
-        });
-      };
-    });
+  # доков; переносим сюда.
+  # Правки flask-principal / flask-dance / comicapi убраны: они были нужны
+  # только для сборки calibre-web в новом пине, а calibre-web теперь берётся
+  # из nixpkgs-previous (см. modules/server/calibre-web.nix).
+  python314 = super.python314.overrideAttrs (old: {
+    passthru = (old.passthru or { }) // {
+      doc = old.passthru.doc.overrideAttrs (_: {
+        preBuildSphinx = if super.python314.pythonAtLeast "3.14" then "ln -s Doc/tools tools" else null;
+      });
+    };
+  });
 
   # brave: в пине nixpkgs e713fda (2026-11-29) пакет снова на месте
   # (1.100.59), поэтому master-оверрайд не нужен. 2026-12-02 вход

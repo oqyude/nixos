@@ -6,9 +6,12 @@
   ...
 }:
 let
-  # stable = import inputs.nixpkgs-previous {
-  #   system = "x86_64-linux";
-  # };
+  # см. flake.nix: nixpkgs-previous — calibre-web 0.6.27 из прежнего пина
+  # (23bf3288, gen 893): пакет уже собран и валиден в store sapphira.
+  # В пине cdaea047fcab calibre-web не собирается — python314-зависимости
+  # (sqlalchemy 2.1.10 не проходит runtime-deps check). Убрать, когда
+  # nixpkgs починит сборку.
+  previous = inputs.nixpkgs-previous.legacyPackages.${pkgs.stdenv.hostPlatform.system};
   libraryDir = "${xlib.dirs.services-mnt-folder}/calibre-web-library";
   sourceDir = "${xlib.dirs.services-mnt-folder}/calibre-web";
   targetDir = "/var/lib/calibre-web";
@@ -16,7 +19,7 @@ in
 {
   services = {
     calibre-web = {
-      # package = stable.calibre-web;
+      package = previous.calibre-web;
       enable = true;
       # dataDir = "${xlib.dirs.services-mnt-folder}/calibre-web";
       options = {

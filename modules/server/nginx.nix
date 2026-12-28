@@ -117,6 +117,28 @@ in
     recommendedOptimisation = true;
     recommendedProxySettings = true;
     recommendedTlsSettings = true;
+    # gixy 0.13.1 (Gixy-Next, nixpkgs cdaea047fcab) добавил два Medium-плагина,
+    # из-за которых падает сборка nginx.conf (checkConfig):
+    #  * proxy_pass_normalized — regex-location'ы vhost'а onlyoffice
+    #    (`proxy_pass http://onlyoffice-docservice$2$is_args$args` и т.п.)
+    #    из upstream NixOS-модуля services.onlyoffice, не наш код;
+    #  * proxy_set_header_redefinition — вложенные proxy_set_header в
+    #    internal-локациях `= /authelia` (forward-auth) и в vhost'е
+    #    onlyoffice заменяют http-уровень recommendedProxySettings
+    #    (Host/X-Real-IP/X-Forwarded-Server) — поведение как раньше.
+    # Оба — стилевые предупреждения, конфиг валиден (nginx -t + живой хост).
+    # Снять, когда upstream поправит onlyoffice-модуль / gixy-плагин.
+    # ВАЖНО: дефолтный список skips (default_server_flag, try_files_is_evil_too,
+    # proxy_buffering_off, ssl_ecdh_curve) перечислен заново — объявление
+    # опции заменяет default, а не дополняет его.
+    checkConfig.skips = [
+      "default_server_flag"
+      "try_files_is_evil_too"
+      "proxy_buffering_off"
+      "ssl_ecdh_curve"
+      "proxy_pass_normalized"
+      "proxy_set_header_redefinition"
+    ];
     virtualHosts = (builtins.listToAttrs (map mkProxy sites)) // {
       "nextcloud.private" = {
         forceSSL = false;
