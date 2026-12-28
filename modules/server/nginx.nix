@@ -117,6 +117,22 @@ in
     recommendedOptimisation = true;
     recommendedProxySettings = true;
     recommendedTlsSettings = true;
+
+    # nextcloud.private слушает и tailscale-адрес (100.64.0.0:10000), а tailscaled
+    # назначает его асинхронно (и перезапускается в том же switch). Без ожидания
+    # nginx-pre-start падает с bind(99: Cannot assign requested address): nginx
+    # лежит ~60 с при загрузке, а switch-to-configuration выходит с exit 4
+    # «Failed to restart nginx.service». Ждём адрес на tailscale0 (до 30 с);
+    # порядок относительно tailscaled.service задан в systemd.services.nginx ниже.
+    preStart = ''
+      i=0
+      while ! ${pkgs.iproute2}/bin/ip -4 -o addr show dev tailscale0 2>/dev/null \
+        | grep -q "inet "; do
+        i=$((i + 1))
+        [ "$i" -ge 30 ] && break
+        sleep 1
+      done
+    '';
     # gixy 0.13.1 (Gixy-Next, nixpkgs cdaea047fcab) добавил два Medium-плагина,
     # из-за которых падает сборка nginx.conf (checkConfig):
     #  * proxy_pass_normalized — regex-location'ы vhost'а onlyoffice
@@ -291,93 +307,6 @@ in
       # (sapphira-стиль, см. комментарий там). nginx-only изменения,
       # включая Authelia forward-auth и static SPA-fallback, живут
       # в том модуле и активируются через host.engipy-frontend.enable.
-      # herdr.zeroq.su — web UI for the herdr orchestrator (devswha/herdr-web-ui,
-      # MIT, 970★). herdr itself has no HTTP surface (only JSON-RPC over a
-      # per-UID Unix socket; see home/modules/herdr.nix for the design
-      # context). The webui is provided by the `devswha/herdr-web-ui` herdr
-      # plugin, which spawns a Bun-based HTTP+WebSocket server on
-      # 127.0.0.1:7317 as a herdr startup hook. Without the plugin installed
-      # this vhost 502s; the plugin install is `herdr plugin install
-      # devswha/herdr-web-ui` (one shot, then the plugin's update mechanism
-      # takes over; the user is expected to handle it — see
-      # https://herdrweb.dev/ for the install guide and Tailscale pairing).
-      #
-      # NO authelia here. herdr-web-ui's CSRF check (sameOrigin in
-      # server/machine-security.ts:18-46) compares the browser's
-      # `Origin: https://herdr.zeroq.su` against `new URL(request.url).origin`,
-      # and `request.url` for a proxy_pass is `http://127.0.0.1:7317/...`
-      # — the function does NOT read X-Forwarded-Host, only request.url +
-      # x-forwarded-proto. Every cross-origin POST through this vhost
-      # would therefore return 403 `invalid_origin`. Setting `Host $host`
-      # makes the right Host header reach the Bun server but does not
-      # change request.url, so the sameOrigin check still fails. There is
-      # no env var or config flag in the Bun server to opt into
-      # "trust this proxy" mode (verified by reading server/index.ts and
-      # the PROXY_HEADERS table in server/access.ts:105).
-      #
-      # Auth model: the herdr_web_token cookie / Authorization: Bearer
-      # header is the only gate. The token is 64 hex chars (256 bits of
-      # entropy), kept at /home/oqyude/.config/herdr/plugins/config/
-      # devswha.herdr-web-ui/env mode 0600. Brute-force is rate-limited
-      # by the per-IP and shared-proxy budgets in server/auth.ts
-      # (AUTH_FAILURE_BUDGET=5, AUTH_BACKOFF_MS=1_000, doubling up to
-      # 60 s, 1024-entry LRU). An unauthenticated visitor sees only
-      # the SPA's "enter token" / "enter code" screen — the Bun server
-      # rejects every /api/* except the three gate endpoints with
-      # 401+JSON until a valid token is presented. To bring Authelia
-      # back in front, the upstream Bun server needs a `sameOrigin`
-      # patch that reads X-Forwarded-Host (fork + plugin link) — the
-      # same-origin check assumes direct loopback or Tailscale serve,
-      # both of which give request.url a host that matches the browser.
-      "${fqdn "herdr"}" = {
-        forceSSL = true;
-        enableACME = true;
-        locations = {
-          # Static assets served by the Bun server (manifest, service
-          # worker, favicon, bundled JS/CSS under /assets/). A regex
-          # match here keeps the PWA manifest and service worker on
-          # the vhost rather than the `/` prefix location, so the
-          # browser can fetch them before any cookie is set. There is
-          # no auth_request or any other gate — the Bun server enforces
-          # the herdr_web_token on every /api/* and on the SPA shell
-          # itself.
-          #
-          # CRITICAL: do NOT add `proxy_set_header Host $host;`,
-          # `X-Forwarded-Proto $scheme;` or `X-Forwarded-Host $host;`
-          # in this extraConfig. The NixOS module's
-          # `services.nginx.recommendedProxySettings = true` already
-          # appends an `include
-          # ...-nginx-recommended-proxy_set_header-headers.conf;` to
-          # every proxy location; that include sets the same three
-          # headers. nginx's `proxy_set_header` REPLACES the inherited
-          # value in the same scope, so the include's `proxy_set_header
-          # X-Forwarded-Host $host;` would normally override ours — but
-          # because the include is appended AFTER our extraConfig in
-          # the generated location, BOTH directives end up active and
-          # nginx sends the header twice (`herdr.zeroq.su, herdr.zeroq.su`).
-          # The Bun server's sameOrigin() then sees the comma-joined
-          # value, fails to parse it as a host, and returns 403 on
-          # every cross-origin POST. The same trap applies to
-          # `recommendedProxySettings` for every other vhost on this
-          # host; nothing else sets X-Forwarded-* explicitly in extraConfig.
-          "~ ^/(manifest\\.webmanifest|sw\\.js|favicon\\.ico|assets/.*)$" = {
-            proxyPass = "http://127.0.0.1:7317";
-          };
-          # Everything else: the SPA shell (`/`) and every /api/* call
-          # that requires auth. `proxyWebsockets = true` upgrades the
-          # `/ws` SSE feed and the chat WebSocket from the Bun server.
-          # Same header caveat as the regex location above: the
-          # `recommendedProxySettings` include already sets Host,
-          # X-Forwarded-Proto, X-Forwarded-Host correctly; the patch in
-          # server/machine-security.ts (applied in-place on sapphira)
-          # trusts those headers, so the sameOrigin check lets the
-          # browser POST /api/auth and the cookie gets set.
-          "/" = {
-            proxyPass = "http://127.0.0.1:7317";
-            proxyWebsockets = true;
-          };
-        };
-      };
       # Authelia login UI — same podman container on 127.0.0.1:9091 as the
       # forward-auth endpoint above, just exposed on a separate vhost so
       # Authelia has a stable absolute URL to redirect users to. Authelia
@@ -595,6 +524,10 @@ in
         extraConfig = bigUploads;
       };
     };
+  };
+  systemd.services.nginx = {
+    after = [ "tailscaled.service" ];
+    wants = [ "tailscaled.service" ];
   };
   # networking.firewall is intentionally unused on sapphira (R1.3):
   # the network boundary is the router, not the host firewall.

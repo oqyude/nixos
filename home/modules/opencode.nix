@@ -300,11 +300,6 @@ in
   # of `sg`, `gh`, `npm`, `npx` work in the user's shell — not only inside
   # the opencode-wrapped binary.
   #
-  # Note: `pkgs.bun` deliberately NOT included here — it now lives
-  # in `home/modules/herdr-runtime.nix`, which both `home/server.nix` and
-  # `home/secondary.nix` import. Avoids a second copy of bun in the
-  # user's shell PATH (single source of truth) and means the bun-runtime
-  # fix for the herdr-web-ui plugin on NixOS is one place to grep.
   # `oc` — CLI client that talks to the already running server instead of
   # spawning a second one (v2 CLI otherwise wants the background service on
   # 4096, which collides with the systemd unit and the shared opencode.db).
@@ -326,6 +321,7 @@ in
   home.packages = [
     pkgs.nodejs_22
     astGrepWithSg
+    pkgs.bun
     pkgs.gh
     (pkgs.writeShellScriptBin "oc" ''
       export PATH="${lib.makeBinPath extraPackages}:$PATH"
