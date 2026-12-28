@@ -34,10 +34,11 @@ in
       # (peer map). Продовый сервис (системный пользователь webapp) идёт
       # по дефолтному peer.
       authentication = ''
-        local webapp oqyude peer map=webapp-oqyude
+        local webapp webapp peer map=webapp-oqyude
       '';
       identMap = ''
         webapp-oqyude oqyude webapp
+        webapp-oqyude webapp webapp
       '';
     };
     # Дампы — на архивный диск, рядом с rsync-зеркалом (решение владельца
