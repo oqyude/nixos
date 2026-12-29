@@ -67,7 +67,7 @@ in
     users.groups.${cfg.user} = { };
 
     # Для уже существующего каталога: users-активация режим не меняет.
-    system.activationScripts.${cfg.user}DataDir = {
+    system.activationScripts.webappDataDir = {
       text = ''
         if [ -d ${cfg.dataDir} ]; then
           chmod 0755 ${cfg.dataDir} || echo "warning: не удалось изменить режим ${cfg.dataDir}" >&2
