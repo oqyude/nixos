@@ -58,9 +58,23 @@ in
       group = cfg.user;
       home = cfg.dataDir;
       createHome = true;
+      # nginx (user nginx) должен уметь пройти в /var/lib/webapp и читать web/;
+      # createHome по умолчанию делает 0700 — из-за этого была ошибка 500
+      # «stat index.html failed (13: Permission denied)».
+      homeMode = "0755";
       description = "Class attendance web app (coursework) service account";
     };
     users.groups.${cfg.user} = { };
+
+    # Для уже существующего каталога: users-активация режим не меняет.
+    system.activationScripts.${cfg.user}DataDir = {
+      text = ''
+        if [ -d ${cfg.dataDir} ]; then
+          chmod 0755 ${cfg.dataDir} || echo "warning: не удалось изменить режим ${cfg.dataDir}" >&2
+        fi
+      '';
+      deps = [ "users" ];
+    };
 
     systemd.tmpfiles.rules = [
       "d ${cfg.dataDir} 0755 ${cfg.user} ${cfg.user} - -"
